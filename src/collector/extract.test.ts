@@ -123,7 +123,9 @@ describe('extractChannelCandidates', () => {
     expect(text.length).toBeLessThanOrEqual(50_000);
     const started = performance.now();
     const result = extractChannelCandidates(text);
-    expect(performance.now() - started).toBeLessThan(50);
+    // Guards against catastrophic regex backtracking (seconds), not micro-perf: parallel
+    // vitest workers on a busy machine add tens of ms of noise.
+    expect(performance.now() - started).toBeLessThan(500);
     expect(result.candidates.map((c) => c.username)).toEqual(['channel_a']);
   });
 
