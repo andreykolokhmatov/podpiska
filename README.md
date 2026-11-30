@@ -11,15 +11,15 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/02-newspaper-light.png" width="320" alt="Газета: шапка выпуска, «Погода в номере», «Цифра дня» и главная статья">
+  <img src="docs/screenshots/newspaper.png" width="320" alt="Газета: шапка выпуска, «Погода в номере», «Цифра дня» и главная статья">
 </p>
 
 <table align="center">
   <tr>
-    <td><img src="docs/screenshots/01-hub-light.png" width="200" alt="Главный экран Mini App"></td>
-    <td><img src="docs/screenshots/05-add-channel-light.png" width="200" alt="Добавление канала"></td>
-    <td><img src="docs/screenshots/08-schedule-light.png" width="200" alt="Расписание выпусков"></td>
-    <td><img src="docs/screenshots/09-archive-light.png" width="200" alt="Архив выпусков"></td>
+    <td><img src="docs/screenshots/hub.png" width="200" alt="Главный экран Mini App"></td>
+    <td><img src="docs/screenshots/add-channel.png" width="200" alt="Добавление канала"></td>
+    <td><img src="docs/screenshots/schedule.png" width="200" alt="Расписание выпусков"></td>
+    <td><img src="docs/screenshots/archive.png" width="200" alt="Архив выпусков"></td>
   </tr>
 </table>
 
@@ -73,6 +73,9 @@ flowchart LR
 Понадобятся аккаунты GitHub, [Vercel](https://vercel.com) (Hobby бесплатный) и Telegram.
 Базу Neon Vercel создаст сам. Ничего ставить на компьютер не нужно.
 
+После шагов 1–5 бот уже собирает выпуски. Шаги 6–8 добавляют кнопку «Поделиться», выпуски по
+расписанию и финальную проверку.
+
 <a id="deploy-env"></a>
 
 ### 1. Бот в @BotFather
@@ -102,40 +105,40 @@ flowchart LR
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fandreykolokhmatov%2Fpodpiska&project-name=podpiska&repository-name=podpiska&env=TELEGRAM_BOT_TOKEN,GOOGLE_GENERATIVE_AI_API_KEY,OWNER_TELEGRAM_ID&envDescription=%D0%A2%D0%BE%D0%BA%D0%B5%D0%BD%20%D0%B1%D0%BE%D1%82%D0%B0%20%D0%B8%D0%B7%20%40BotFather%2C%20%D0%BA%D0%BB%D1%8E%D1%87%20Gemini%20%D0%B8%D0%B7%20aistudio.google.com%2Fapikey%20%D0%B8%20%D0%B2%D0%B0%D1%88%20%D1%87%D0%B8%D1%81%D0%BB%D0%BE%D0%B2%D0%BE%D0%B9%20Telegram%20id%20%D0%B8%D0%B7%20%40userinfobot&envLink=https%3A%2F%2Fgithub.com%2Fandreykolokhmatov%2Fpodpiska%23deploy-env&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D)
 
-1. Нажмите кнопку. Vercel склонирует репозиторий в ваш GitHub.
+1. Нажмите кнопку. Vercel создаст копию репозитория в вашем GitHub (можно приватную).
 2. Создайте базу Neon, регион – **Frankfurt (`aws-eu-central-1`)**, рядом с сервером.
    Vercel сам положит `DATABASE_URL` и `DATABASE_URL_UNPOOLED`.
-3. Вставьте три значения из шагов 1–3 и нажмите Deploy.
+3. Вставьте три значения из шагов 1–3 и нажмите Deploy. Сборка идёт пару минут.
 
 `APP_URL`, `TELEGRAM_WEBHOOK_SECRET` и `CRON_SECRET` вычисляются автоматически. Production-билд
-сам применяет миграции базы и настраивает бота (webhook, `/start`, кнопку меню) – это шаг
-`pnpm release` в `vercel.json`.
+сам применяет миграции базы и настраивает бота: webhook, `/start` и кнопку «Открыть» у поля
+ввода (шаг `pnpm release` в `vercel.json`).
 
 **Проверка:** в логе билда есть строки `migrations: … applied` и `bot configured`.
 
 > После любого изменения переменных в Vercel (Settings → Environment Variables) сделайте
 > **Redeploy** – иначе новые значения не подхватятся.
 
-### 5. Main Mini App в @BotFather
+### 5. Первый выпуск
 
-Bot API не умеет включать её сам, это один клик руками:
-@BotFather → `/mybots` → ваш бот → **Bot Settings → Configure Mini App → Enable Mini App** →
-адрес деплоя (`https://<проект>.vercel.app`). Без этого не открываются ссылки «Поделиться».
+Напишите боту `/start` → «Открыть Подписку» → добавьте пару каналов и интересы →
+«Собрать выпуск».
 
-**Проверка:** в профиле бота появилась кнопка открытия приложения.
+**Проверка:** через пару минут выпуск открывается в Mini App, а под заметками есть ссылки на посты.
 
-### 6. /setup – всё зелёное
+### 6. Кнопка в профиле бота и «Поделиться»
 
-Откройте `https://<проект>.vercel.app/setup`, вставьте токен бота (он проверяется на сервере
-и нигде не сохраняется). Страница проверит переменные, базу и миграции, бота (webhook, кнопку
-меню, Main Mini App), ключ Gemini и расписание, а у красных пунктов подскажет, что сделать.
-Кнопка «Настроить бота» повторно ставит webhook и меню; работает только на production-деплое.
+Кнопка «Открыть» у поля ввода появляется сама, а кнопку в профиле бота (Main Mini App) Bot API
+включать не умеет – это один клик руками: @BotFather → `/mybots` → ваш бот → **Bot Settings →
+Configure Mini App → Enable Mini App** → адрес деплоя (`https://<проект>.vercel.app`). Без неё
+карточка выпуска, которой вы поделились в другом чате, не откроет приложение.
 
-**Проверка:** все пункты зелёные.
+**Проверка:** в профиле бота есть кнопка открытия приложения.
 
 ### 7. Будильник на cron-job.org
 
-Выпуски по расписанию запускает внешний будильник раз в час. Зарегистрируйтесь на
+Без этого шага выпуски собираются только кнопкой. По расписанию их запускает внешний будильник
+раз в час. Зарегистрируйтесь на
 [cron-job.org](https://cron-job.org) (бесплатно) → **Create cronjob**:
 
 | Поле                      | Значение                                    |
@@ -150,12 +153,15 @@ Bot API не умеет включать её сам, это один клик �
 
 **Проверка:** «Test run» в cron-job.org возвращает `200`.
 
-### 8. Первый выпуск
+### 8. /setup – всё зелёное
 
-Напишите боту `/start` → «Открыть Подписку» → добавьте пару каналов и интересы →
-«Собрать выпуск».
+Откройте `https://<проект>.vercel.app/setup`, вставьте токен бота (он проверяется на сервере
+и нигде не сохраняется). Страница проверит переменные, базу и миграции, бота (webhook, кнопку
+меню, Main Mini App), ключ Gemini и расписание, а у красных пунктов подскажет, что сделать.
+Кнопка «Настроить бота» повторно ставит webhook и меню; работает только на production-деплое.
+Что-то не работает – начните отсюда.
 
-**Проверка:** через пару минут выпуск открывается в Mini App, а под заметками есть ссылки на посты.
+**Проверка:** все пункты зелёные.
 
 ## LLM и деньги
 
