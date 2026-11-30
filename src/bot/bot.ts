@@ -15,7 +15,7 @@ export interface BotDeps {
   addChannel: (userId: number, username: string, limit: number) => Promise<AddChannelResult>;
   /** Records the tg id a forward revealed; best effort, never fails the reply. */
   setChannelTgId?: (username: string, tgId: number) => Promise<void>;
-  /** The instance gate (PUBLIC / OWNER_TELEGRAM_ID ∪ ALLOWED_TELEGRAM_IDS) by Telegram user id. */
+  /** The instance gate (PODPISKA_PUBLIC / OWNER_TELEGRAM_ID ∪ ALLOWED_TELEGRAM_IDS) by Telegram user id. */
   isAllowed: (telegramUserId: number) => boolean;
   appUrl: string;
   maxChannels: number;

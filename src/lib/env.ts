@@ -56,6 +56,11 @@ const boundedInt = (min: number, max: number, fallback: number) => {
 const TRUE_WORDS = new Set(['1', 'true', 'yes', 'on']);
 const FALSE_WORDS = new Set(['0', 'false', 'no', 'off']);
 
+const isFlagWord = (value: string): boolean => {
+  const word = value.trim().toLowerCase();
+  return TRUE_WORDS.has(word) || FALSE_WORDS.has(word);
+};
+
 /** 1/true/yes/on or 0/false/no/off (any case); empty = the default. */
 const flag = (fallback: boolean) =>
   z.preprocess(
@@ -122,13 +127,27 @@ const deriveSecret = (token: string, purpose: string): string =>
   createHmac('sha256', token).update(purpose).digest('hex');
 
 /**
+ * The legacy name PUBLIC collides with Windows' own %PUBLIC% (C:\Users\Public), which dotenv
+ * never overrides from .env. So PODPISKA_PUBLIC wins, and PUBLIC counts only when it holds a
+ * flag word (existing deploys with PUBLIC=1 keep working; the Windows folder path is ignored).
+ */
+function resolveAccessEnv(source: EnvSource): EnvSource {
+  const legacy = source.PUBLIC;
+  if (isSet(source.PODPISKA_PUBLIC) || legacy === undefined || !isFlagWord(legacy)) {
+    return source;
+  }
+  return { ...source, PODPISKA_PUBLIC: legacy };
+}
+
+/**
  * Fills APP_URL, TELEGRAM_WEBHOOK_SECRET and CRON_SECRET when they are unset (or empty):
  * APP_URL from Vercel's production domain, the secrets as HMACs of the bot token, so a
  * self-hosted deploy needs neither. An explicit value always wins. The token is the root of
  * trust (it already controls the bot); rotate a secret alone by setting it explicitly.
+ * Also maps the legacy PUBLIC flag to PODPISKA_PUBLIC (see resolveAccessEnv).
  */
 export function resolveDerivedEnv(source: EnvSource): EnvSource {
-  const derived: Record<string, string | undefined> = { ...source };
+  const derived: Record<string, string | undefined> = { ...resolveAccessEnv(source) };
   const host = source.VERCEL_PROJECT_PRODUCTION_URL?.trim();
   if (!isSet(source.APP_URL) && host !== undefined && host !== '') {
     derived.APP_URL = /^https?:\/\//i.test(host) ? host : `https://${host}`;
@@ -182,19 +201,19 @@ const allowedTelegramIds = z.preprocess(
 
 const accessShape = {
   // Open to every Telegram user (the hosted bot); unset = a private instance.
-  PUBLIC: flag(false),
+  PODPISKA_PUBLIC: flag(false),
   OWNER_TELEGRAM_ID: ownerTelegramId,
   ALLOWED_TELEGRAM_IDS: allowedTelegramIds,
 };
 
 const PRIVATE_NEEDS_OWNER =
-  'is required for a private instance: your numeric Telegram id (ask @userinfobot), or set PUBLIC=1 to open the bot to everyone';
+  'is required for a private instance: your numeric Telegram id (ask @userinfobot), or set PODPISKA_PUBLIC=1 to open the bot to everyone';
 
 const requireOwnerWhenPrivate = (
-  env: { PUBLIC: boolean; OWNER_TELEGRAM_ID?: number | undefined },
+  env: { PODPISKA_PUBLIC: boolean; OWNER_TELEGRAM_ID?: number | undefined },
   ctx: z.RefinementCtx,
 ): void => {
-  if (!env.PUBLIC && env.OWNER_TELEGRAM_ID === undefined) {
+  if (!env.PODPISKA_PUBLIC && env.OWNER_TELEGRAM_ID === undefined) {
     ctx.addIssue({ code: 'custom', path: ['OWNER_TELEGRAM_ID'], message: PRIVATE_NEEDS_OWNER });
   }
 };
@@ -352,25 +371,28 @@ export interface AccessPolicy {
   allowed: ReadonlySet<number>;
 }
 
-type AccessFields = Pick<MiniAppEnv, 'PUBLIC' | 'OWNER_TELEGRAM_ID' | 'ALLOWED_TELEGRAM_IDS'>;
+type AccessFields = Pick<
+  MiniAppEnv,
+  'PODPISKA_PUBLIC' | 'OWNER_TELEGRAM_ID' | 'ALLOWED_TELEGRAM_IDS'
+>;
 
 /** Throws EnvError for a private instance without OWNER_TELEGRAM_ID (nobody could use it). */
 export function accessPolicyOf(env: AccessFields): AccessPolicy {
-  if (!env.PUBLIC && env.OWNER_TELEGRAM_ID === undefined) {
+  if (!env.PODPISKA_PUBLIC && env.OWNER_TELEGRAM_ID === undefined) {
     throw new EnvError(
       `Invalid environment variables:\n  - OWNER_TELEGRAM_ID: ${PRIVATE_NEEDS_OWNER}\nSee .env.example`,
     );
   }
   const allowed = new Set(env.ALLOWED_TELEGRAM_IDS);
   if (env.OWNER_TELEGRAM_ID !== undefined) allowed.add(env.OWNER_TELEGRAM_ID);
-  return { public: env.PUBLIC, allowed };
+  return { public: env.PODPISKA_PUBLIC, allowed };
 }
 
 const accessEnvSchema = z.object(accessShape);
 
 /** The access policy alone (the bot needs no Mini App settings). */
 export function getAccessPolicy(source: EnvSource = process.env): AccessPolicy {
-  const result = accessEnvSchema.safeParse(source);
+  const result = accessEnvSchema.safeParse(resolveAccessEnv(source));
   if (!result.success) {
     throw new EnvError(formatIssues(result.error));
   }

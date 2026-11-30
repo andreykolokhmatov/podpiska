@@ -380,7 +380,7 @@ const setup = (
     TELEGRAM_BOT_TOKEN: PROD,
     TELEGRAM_DEV_BOT_TOKEN: DEV,
     OWNER_TELEGRAM_ID: OWNER,
-    PUBLIC: true,
+    PODPISKA_PUBLIC: true,
     ALLOWED_TELEGRAM_IDS: [],
     MAX_CHANNELS_PER_USER: 50,
     MAX_BUILDS_PER_DAY_GLOBAL: 30,
@@ -525,7 +525,7 @@ describe('auth on every route', () => {
 });
 
 describe('private instance gate', () => {
-  const privateEnv = { PUBLIC: false, ALLOWED_TELEGRAM_IDS: [77] };
+  const privateEnv = { PODPISKA_PUBLIC: false, ALLOWED_TELEGRAM_IDS: [77] };
 
   it('answers 403 private_instance on every app route but GET issue to a stranger, storing nothing', async () => {
     const { api, store } = setup({ env: privateEnv });
@@ -600,14 +600,14 @@ describe('private instance gate', () => {
     expect(res.status).toBe(401);
   });
 
-  it('opens to everyone with PUBLIC', async () => {
-    const { api } = setup({ env: { PUBLIC: true, ALLOWED_TELEGRAM_IDS: [] } });
+  it('opens to everyone with PODPISKA_PUBLIC', async () => {
+    const { api } = setup({ env: { PODPISKA_PUBLIC: true, ALLOWED_TELEGRAM_IDS: [] } });
     const res = await api.me(req('GET', '/api/app/me', { auth: `tma ${initData({ id: 5 })}` }));
     expect(res.status).toBe(200);
   });
 
   it('answers 500 misconfigured for a private instance without an owner', async () => {
-    const { api, lines } = setup({ env: { PUBLIC: false, OWNER_TELEGRAM_ID: undefined } });
+    const { api, lines } = setup({ env: { PODPISKA_PUBLIC: false, OWNER_TELEGRAM_ID: undefined } });
     const res = await api.me(req('GET', '/api/app/me'));
     expect(res.status).toBe(500);
     expect(await errorOf(res)).toBe('misconfigured');

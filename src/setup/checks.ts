@@ -108,7 +108,7 @@ function envChecks(env: EnvSource): Check[] {
   try {
     const policy = getAccessPolicy(env);
     if (policy.public) {
-      out.push(check('env.access', 'ok', 'Бот открыт для всех (PUBLIC=1)'));
+      out.push(check('env.access', 'ok', 'Бот открыт для всех (PODPISKA_PUBLIC=1)'));
     } else {
       const others = policy.allowed.size - 1;
       out.push(
@@ -118,7 +118,7 @@ function envChecks(env: EnvSource): Check[] {
           others > 0
             ? `Частный экземпляр: владелец и ещё ${others} из ALLOWED_TELEGRAM_IDS`
             : 'Частный экземпляр: только владелец',
-          'Добавить людей – ALLOWED_TELEGRAM_IDS через запятую; открыть всем – PUBLIC=1',
+          'Добавить людей – ALLOWED_TELEGRAM_IDS через запятую; открыть всем – PODPISKA_PUBLIC=1',
         ),
       );
     }
@@ -129,7 +129,7 @@ function envChecks(env: EnvSource): Check[] {
         'env.access',
         'fail',
         'Не задан владелец частного экземпляра',
-        'OWNER_TELEGRAM_ID – ваш числовой id в Telegram (узнать у @userinfobot) или PUBLIC=1, чтобы открыть бота всем',
+        'OWNER_TELEGRAM_ID – ваш числовой id в Telegram (узнать у @userinfobot) или PODPISKA_PUBLIC=1, чтобы открыть бота всем',
       ),
     );
   }

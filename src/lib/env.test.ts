@@ -406,7 +406,7 @@ describe('resolveDerivedEnv', () => {
     expect(env.APP_URL).toBe('https://fork.vercel.app');
     expect(env.CRON_SECRET).toBe(hmac('podpiska/cron-secret/v1'));
     expect(env.LLM_CONCURRENCY).toBe(3);
-    expect(env.PUBLIC).toBe(false);
+    expect(env.PODPISKA_PUBLIC).toBe(false);
   });
 });
 
@@ -419,9 +419,36 @@ describe('access policy', () => {
   });
 
   it('opens a public instance to everyone without an owner', () => {
-    const policy = getAccessPolicy({ PUBLIC: '1' });
+    const policy = getAccessPolicy({ PODPISKA_PUBLIC: '1' });
     expect(isAllowedUser(policy, 999)).toBe(true);
-    expect(parseEnv({ ...validSource, OWNER_TELEGRAM_ID: '', PUBLIC: 'true' }).PUBLIC).toBe(true);
+    expect(
+      parseEnv({ ...validSource, OWNER_TELEGRAM_ID: '', PODPISKA_PUBLIC: 'true' }).PODPISKA_PUBLIC,
+    ).toBe(true);
+  });
+
+  it('still honours the legacy PUBLIC flag of existing deploys', () => {
+    expect(getAccessPolicy({ PUBLIC: '1' }).public).toBe(true);
+    expect(parseEnv({ ...validSource, OWNER_TELEGRAM_ID: '', PUBLIC: 'on' }).PODPISKA_PUBLIC).toBe(
+      true,
+    );
+    expect(getAccessPolicy({ OWNER_TELEGRAM_ID: '1', PUBLIC: '0' }).public).toBe(false);
+  });
+
+  it("ignores Windows' own PUBLIC folder variable", () => {
+    const windows = { ...validSource, PUBLIC: 'C:\\Users\\Public' };
+    expect(parseEnv(windows).PODPISKA_PUBLIC).toBe(false);
+    expect(getAccessPolicy({ OWNER_TELEGRAM_ID: '1', PUBLIC: 'C:\\Users\\Public' }).public).toBe(
+      false,
+    );
+    expect(getAccessPolicy({ PUBLIC: 'C:\\Users\\Public', PODPISKA_PUBLIC: '1' }).public).toBe(
+      true,
+    );
+  });
+
+  it('lets PODPISKA_PUBLIC override the legacy PUBLIC', () => {
+    expect(
+      getAccessPolicy({ OWNER_TELEGRAM_ID: '1', PUBLIC: '1', PODPISKA_PUBLIC: '0' }).public,
+    ).toBe(false);
   });
 
   it('admits only the owner and the allowlist on a private instance', () => {
@@ -433,7 +460,7 @@ describe('access policy', () => {
       true,
       false,
     ]);
-    expect(getAccessPolicy({ OWNER_TELEGRAM_ID: '1', PUBLIC: 'off' }).public).toBe(false);
+    expect(getAccessPolicy({ OWNER_TELEGRAM_ID: '1', PODPISKA_PUBLIC: 'off' }).public).toBe(false);
   });
 
   it.each(['abc', '1,-2', '1,2.5', '9'.repeat(20)])('rejects ALLOWED_TELEGRAM_IDS %j', (value) => {
@@ -444,9 +471,9 @@ describe('access policy', () => {
     expect(error.message).not.toContain(value);
   });
 
-  it('rejects a PUBLIC value that is not a flag', () => {
-    const error = errorOf(() => getAccessPolicy({ PUBLIC: 'maybe' }));
-    expect(error.message).toContain('PUBLIC');
+  it('rejects a PODPISKA_PUBLIC value that is not a flag', () => {
+    const error = errorOf(() => getAccessPolicy({ PODPISKA_PUBLIC: 'maybe' }));
+    expect(error.message).toContain('PODPISKA_PUBLIC');
   });
 
   it('accessPolicyOf reports a missing owner as EnvError', () => {

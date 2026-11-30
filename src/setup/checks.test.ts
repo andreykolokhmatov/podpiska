@@ -245,6 +245,6 @@ describe('runChecks', () => {
     const { deps } = setup({ env: { ...goodEnv, ALLOWED_TELEGRAM_IDS: '7, 8' } });
     expect(byId(await runChecks(deps), 'env.access')?.title).toContain('ещё 2');
     const open = setup({ env: { ...goodEnv, PUBLIC: '1', OWNER_TELEGRAM_ID: '' } });
-    expect(byId(await runChecks(open.deps), 'env.access')?.title).toContain('PUBLIC=1');
+    expect(byId(await runChecks(open.deps), 'env.access')?.title).toContain('PODPISKA_PUBLIC=1');
   });
 });
