@@ -155,7 +155,6 @@ export const t = {
     composing: 'Верстаем номер…',
   },
   channels: {
-    backHome: 'На главную',
     addHeader: 'ДОБАВИТЬ КАНАЛ',
     placeholder: '@username или t.me/username',
     addFooter: 'Только публичные каналы. Можно вставить ссылку на канал или на пост.',
@@ -173,7 +172,6 @@ export const t = {
     exists: (name: string) => `${name} уже в подписке`,
   },
   bulk: {
-    backToChannels: 'К каналам',
     pasteHeader: 'СПИСОК КАНАЛОВ',
     placeholder: 'Вставьте ссылки t.me, @имена или любой текст, где они упоминаются',
     pasteFooter: 'Найдём в тексте публичные каналы. Сам текст никуда не отправляется.',

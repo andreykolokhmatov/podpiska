@@ -1,15 +1,7 @@
 'use client';
 
-import {
-  Avatar,
-  ButtonCell,
-  Cell,
-  IconButton,
-  Input,
-  Placeholder,
-  Section,
-} from '@telegram-apps/telegram-ui';
-import { ChevronLeft, ChevronRight, ListPlus, Trash2 } from 'lucide-react';
+import { Avatar, Cell, IconButton, Input, Placeholder, Section } from '@telegram-apps/telegram-ui';
+import { ChevronRight, ListPlus, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 
@@ -127,11 +119,6 @@ export function Channels() {
 
   return (
     <main className="pd-page">
-      <Section>
-        <ButtonCell before={<ChevronLeft size={20} />} onClick={goBack}>
-          {t.channels.backHome}
-        </ButtonCell>
-      </Section>
       <form onSubmit={onSubmit}>
         <Section
           className="pd-form-section"

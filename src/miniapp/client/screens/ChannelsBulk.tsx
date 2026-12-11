@@ -1,7 +1,7 @@
 'use client';
 
 import { ButtonCell, Cell, Section, Spinner, Textarea } from '@telegram-apps/telegram-ui';
-import { ChevronLeft, RotateCw } from 'lucide-react';
+import { RotateCw } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
@@ -175,30 +175,12 @@ export function ChannelsBulk() {
     },
   );
 
-  const back = (
-    <Section>
-      <ButtonCell before={<ChevronLeft size={20} />} onClick={goBack}>
-        {t.bulk.backToChannels}
-      </ButtonCell>
-    </Section>
-  );
-  if (resource.status !== 'ok') {
-    return (
-      <main className="pd-page">
-        {back}
-        {resource.status === 'loading' ? (
-          <Loading />
-        ) : (
-          <LoadError error={resource.error} onRetry={reload} />
-        )}
-      </main>
-    );
-  }
+  if (resource.status === 'loading') return <Loading />;
+  if (resource.status === 'error') return <LoadError error={resource.error} onRetry={reload} />;
 
   if (step === 'paste') {
     return (
       <main className="pd-page">
-        {back}
         <Section
           className="pd-form-section"
           header={t.bulk.pasteHeader}
@@ -246,7 +228,6 @@ export function ChannelsBulk() {
 
   return (
     <main className="pd-page">
-      {back}
       <Section header={t.bulk.checkingHeader}>
         <Cell
           Component="div"
