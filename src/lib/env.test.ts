@@ -139,8 +139,8 @@ describe('getLlmEnv', () => {
     expect(env.LLM_BASE_URL).toBe('https://api.proxyapi.ru/google/v1beta');
   });
 
-  it('rejects a non-http LLM_BASE_URL', () => {
-    const error = errorOf(() => getLlmEnv({ ...key, LLM_BASE_URL: 'ftp://example.com' }));
+  it.each(['ftp://example.com', 'not a URL'])('rejects an invalid LLM_BASE_URL %s', (url) => {
+    const error = errorOf(() => getLlmEnv({ ...key, LLM_BASE_URL: url }));
     expect(error.message).toContain('LLM_BASE_URL');
   });
 
@@ -148,6 +148,30 @@ describe('getLlmEnv', () => {
     const error = errorOf(() => getLlmEnv({ LLM_MODEL_FAST: 'secret-model' }));
     expect(error.message).toContain('GOOGLE_GENERATIVE_AI_API_KEY');
     expect(error.message).not.toContain('secret-model');
+  });
+
+  it('accepts a common API key for a Google deploy', () => {
+    const env = parseEnv({ ...without('GOOGLE_GENERATIVE_AI_API_KEY'), LLM_API_KEY: 'test-key' });
+    expect(env.LLM_PROVIDER).toBe('google');
+    expect(env.LLM_API_KEY).toBe('test-key');
+  });
+
+  it('reports all required settings for a compatible API without using a Google key', () => {
+    const error = errorOf(() => getLlmEnv({ ...key, LLM_PROVIDER: 'openai-compatible' }));
+    for (const setting of ['LLM_API_KEY', 'LLM_BASE_URL', 'LLM_MODEL_FAST', 'LLM_MODEL_SMART']) {
+      expect(error.message).toContain(setting);
+    }
+  });
+
+  it('accepts a native Anthropic endpoint with explicit models and no URL override', () => {
+    const env = getLlmEnv({
+      LLM_PROVIDER: 'anthropic',
+      LLM_API_KEY: 'test-key',
+      LLM_MODEL_FAST: 'fast',
+      LLM_MODEL_SMART: 'smart',
+    });
+    expect(env.LLM_BASE_URL).toBeUndefined();
+    expect(env.LLM_MODEL_SMART).toBe('smart');
   });
 });
 

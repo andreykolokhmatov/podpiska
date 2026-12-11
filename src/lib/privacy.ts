@@ -1,17 +1,13 @@
-import {
-  EnvError,
-  getLlmEnv,
-  parsePrivacyContact,
-  type EnvSource,
-  type PrivacyContact,
-} from './env';
+import { parsePrivacyContact, type EnvSource, type PrivacyContact } from './env';
 
 export type { PrivacyContact };
 
 const GOOGLE_API_HOST = 'generativelanguage.googleapis.com';
 
-/** Where interests and posts go: Google's API directly, or a proxy in front of it. */
-export type PrivacyLlmRoute = { kind: 'direct' } | { kind: 'proxy'; host: string | null };
+export type PrivacyLlmRoute =
+  | { kind: 'direct' }
+  | { kind: 'proxy'; host: string | null }
+  | { kind: 'external'; host: string | null };
 
 export interface PrivacyInfo {
   /** null: no PRIVACY_CONTACT (or an invalid one); the page names the instance's bot instead. */
@@ -31,22 +27,27 @@ export function getPrivacyInfo(source: EnvSource = process.env): PrivacyInfo {
     if (contact === null) console.error('[privacy] PRIVACY_CONTACT is invalid; contact hidden');
   }
 
+  const provider = source.LLM_PROVIDER?.trim() || 'google';
   const rawBase = source.LLM_BASE_URL?.trim();
-  let llm: PrivacyLlmRoute = { kind: 'direct' };
-  if (rawBase !== undefined && rawBase !== '') {
+  let host: string | null = null;
+  if (rawBase) {
     try {
-      // The key is irrelevant here; only LLM_BASE_URL is read from the parsed result.
-      const base = getLlmEnv({
-        LLM_BASE_URL: rawBase,
-        GOOGLE_GENERATIVE_AI_API_KEY: 'x',
-      }).LLM_BASE_URL;
-      const host = base === undefined ? null : new URL(base).hostname;
-      llm = host === GOOGLE_API_HOST ? { kind: 'direct' } : { kind: 'proxy', host };
-    } catch (error) {
-      if (!(error instanceof EnvError)) throw error;
-      console.error('[privacy] LLM_BASE_URL is invalid');
-      llm = { kind: 'proxy', host: null };
+      const url = new URL(rawBase);
+      if (url.protocol === 'https:' || url.protocol === 'http:') host = url.hostname;
+    } catch {
+      // Only a valid HTTP(S) hostname belongs on the public page.
     }
+    if (host === null) console.error('[privacy] LLM_BASE_URL is invalid');
+  }
+
+  let llm: PrivacyLlmRoute;
+  if (provider === 'google') {
+    llm = !rawBase || host === GOOGLE_API_HOST ? { kind: 'direct' } : { kind: 'proxy', host };
+  } else {
+    llm = {
+      kind: 'external',
+      host: host ?? (!rawBase && provider === 'anthropic' ? 'api.anthropic.com' : null),
+    };
   }
   return { contact, llm };
 }

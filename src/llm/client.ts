@@ -1,7 +1,14 @@
+import { createAnthropic } from '@ai-sdk/anthropic';
 import { createGoogleGenerativeAI, type GoogleLanguageModelOptions } from '@ai-sdk/google';
-import { wrapLanguageModel, type generateText, type LanguageModel } from 'ai';
+import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
+import {
+  wrapLanguageModel,
+  type generateText,
+  type LanguageModel,
+  type LanguageModelMiddleware,
+} from 'ai';
 
-import type { LlmConfig } from './config';
+import { llmBaseURL, type LlmConfig } from './config';
 import { rateLimitMiddleware } from './retry';
 
 type ProviderOptions = NonNullable<Parameters<typeof generateText>[0]['providerOptions']>;
@@ -23,8 +30,7 @@ export interface Llm {
 
 // thinkingBudget: 0 is rejected (HTTP 400) by gemini-3.5-flash-lite behind ProxyAPI;
 // a thinking level keeps latency and cost low on every Gemini 3+ model.
-const fastOptions: GoogleLanguageModelOptions = { thinkingConfig: { thinkingLevel: 'low' } };
-const smartOptions: GoogleLanguageModelOptions = { thinkingConfig: { thinkingLevel: 'low' } };
+const googleOptions: GoogleLanguageModelOptions = { thinkingConfig: { thinkingLevel: 'low' } };
 
 // Gemini counts thinking tokens against maxOutputTokens. ProxyAPI reserves balance for the
 // full max up front, so both stages set an explicit cap no larger than needed:
@@ -37,29 +43,70 @@ export interface CreateLlmOptions {
   fetch?: typeof fetch;
 }
 
-export function createLlm(config: LlmConfig, options: CreateLlmOptions = {}): Llm {
-  const google = createGoogleGenerativeAI({
+const promptJsonSchema: LanguageModelMiddleware = {
+  specificationVersion: 'v4',
+  transformParams: async ({ params }) => {
+    const format = params.responseFormat;
+    if (format?.type !== 'json' || format.schema === undefined) return params;
+    const schemaInstruction = `Return a JSON object matching this JSON Schema: ${JSON.stringify(format.schema)}`;
+    const first = params.prompt[0];
+    const prompt = [...params.prompt];
+    if (first?.role === 'system') {
+      prompt[0] = { role: 'system', content: `${first.content}\n\n${schemaInstruction}` };
+    } else {
+      prompt.unshift({ role: 'system', content: schemaInstruction });
+    }
+    return { ...params, responseFormat: { type: 'json' }, prompt };
+  },
+};
+
+function providerModel(config: LlmConfig, options: CreateLlmOptions) {
+  const credentials: { apiKey: string; fetch: typeof fetch } = {
     // Always explicit: the provider must never fall back to process.env.
     apiKey: config.apiKey,
-    ...(config.baseURL === undefined ? {} : { baseURL: config.baseURL }),
-    ...(options.fetch === undefined ? {} : { fetch: options.fetch }),
-  });
+    fetch: (input, init) => (options.fetch ?? fetch)(input, { ...init, redirect: 'error' }),
+  };
+  if (config.provider === 'openai-compatible') {
+    const openAI = new URL(config.baseURL).hostname === 'api.openai.com';
+    const compatible = createOpenAICompatible({
+      ...credentials,
+      name: 'openai-compatible',
+      baseURL: config.baseURL,
+      supportsStructuredOutputs: config.jsonMode === 'schema',
+      ...(openAI
+        ? {
+            transformRequestBody: ({ max_tokens, ...body }) => ({
+              ...body,
+              max_completion_tokens: max_tokens,
+            }),
+          }
+        : {}),
+    });
+    return compatible.chatModel;
+  }
+  const nativeOptions = { ...credentials, baseURL: llmBaseURL(config) };
+  return config.provider === 'google'
+    ? createGoogleGenerativeAI(nativeOptions)
+    : createAnthropic(nativeOptions);
+}
+
+export function createLlm(config: LlmConfig, options: CreateLlmOptions = {}): Llm {
+  const provider = providerModel(config, options);
+  const providerOptions = config.provider === 'google' ? { google: googleOptions } : {};
   // 429 is retried by withRateLimitRetry only (see retry.ts), never by the SDK as well.
-  const model = (id: string): LanguageModel =>
-    wrapLanguageModel({ model: google(id), middleware: rateLimitMiddleware });
+  const middleware = [rateLimitMiddleware];
+  if (config.provider === 'openai-compatible' && config.jsonMode === 'object') {
+    middleware.unshift(promptJsonSchema);
+  }
+  const stage = (id: string, maxOutputTokens: number): LlmStage => ({
+    model: wrapLanguageModel({ model: provider(id), middleware }),
+    id,
+    providerOptions,
+    maxOutputTokens,
+  });
   return {
     ...(config.concurrency === undefined ? {} : { concurrency: config.concurrency }),
-    fast: {
-      model: model(config.models.fast),
-      id: config.models.fast,
-      providerOptions: { google: fastOptions },
-      maxOutputTokens: FAST_MAX_OUTPUT_TOKENS,
-    },
-    smart: {
-      model: model(config.models.smart),
-      id: config.models.smart,
-      providerOptions: { google: smartOptions },
-      maxOutputTokens: SMART_MAX_OUTPUT_TOKENS,
-    },
+    fast: stage(config.models.fast, FAST_MAX_OUTPUT_TOKENS),
+    smart: stage(config.models.smart, SMART_MAX_OUTPUT_TOKENS),
   };
 }

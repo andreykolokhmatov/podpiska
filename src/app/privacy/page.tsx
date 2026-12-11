@@ -20,6 +20,11 @@ export const dynamic = 'force-dynamic';
 
 function llmRouteText(llm: PrivacyInfo['llm']): string {
   if (llm.kind === 'direct') return 'напрямую в Google Gemini API';
+  if (llm.kind === 'external') {
+    return llm.host === null
+      ? 'в API языковой модели, выбранной владельцем бота'
+      : `в API языковой модели по адресу ${llm.host}`;
+  }
   return llm.host === null
     ? 'в языковую модель Google Gemini через прокси-сервис'
     : `в языковую модель Google Gemini через прокси ${llm.host}`;
@@ -81,9 +86,9 @@ export default async function PrivacyPage({ searchParams }: PrivacyPageProps) {
         <ul>
           <li>
             Текст ваших интересов и публичные посты выбранных каналов отправляются{' '}
-            {llmRouteText(llm)}, чтобы отобрать и пересказать новости. Если экземпляр использует
-            бесплатный ключ Google AI Studio, Google может использовать эти данные для улучшения
-            своих моделей.
+            {llmRouteText(llm)}, чтобы отобрать и пересказать новости.
+            {llm.kind !== 'external' &&
+              ' Если экземпляр использует бесплатный ключ Google AI Studio, Google может использовать эти данные для улучшения своих моделей.'}
           </li>
           <li>
             Ваш IP-адрес видит только хостинг (Vercel), на котором работает сервис. Мы его не

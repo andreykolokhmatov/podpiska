@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { StatusApi } from '@/bot/configure';
+import { ANTHROPIC_API_BASE, GOOGLE_API_BASE } from '@/llm/config';
 
-import { GOOGLE_API_BASE, runChecks, type CheckDeps, type SetupDb } from './checks';
+import { runChecks, type CheckDeps, type SetupDb } from './checks';
 import type { Check } from './contract';
 
 const TOKEN = '123456789:AAH-secret_token';
@@ -108,6 +109,43 @@ describe('runChecks', () => {
     );
   });
 
+  it.each([
+    {
+      provider: 'anthropic',
+      baseURL: undefined,
+      modelsURL: `${ANTHROPIC_API_BASE}/models`,
+      headers: { 'x-api-key': 'new-key', 'anthropic-version': '2023-06-01' },
+    },
+    {
+      provider: 'openai-compatible',
+      baseURL: 'https://proxy.example/v1',
+      modelsURL: 'https://proxy.example/v1/models',
+      headers: { authorization: 'Bearer new-key' },
+    },
+  ])(
+    'lists models for $provider without generating',
+    async ({ provider, baseURL, modelsURL, headers }) => {
+      const fetch = vi.fn(async () => Response.json({ data: [{ id: 'fast' }, { id: 'smart' }] }));
+      const { deps } = setup({
+        env: {
+          ...goodEnv,
+          LLM_PROVIDER: provider,
+          LLM_API_KEY: 'new-key',
+          LLM_BASE_URL: baseURL,
+          LLM_MODEL_FAST: 'fast',
+          LLM_MODEL_SMART: 'smart',
+        },
+        fetch,
+      });
+      const llm = byId(await runChecks(deps), 'llm');
+      expect(fetch).toHaveBeenCalledExactlyOnceWith(
+        modelsURL,
+        expect.objectContaining({ method: 'GET', headers }),
+      );
+      expect(llm).toMatchObject({ status: 'ok' });
+    },
+  );
+
   it('fails on a rejected LLM key', async () => {
     for (const status of [400, 401, 403]) {
       const { deps } = setup({ fetch: vi.fn(async () => new Response('{}', { status })) });
@@ -125,7 +163,7 @@ describe('runChecks', () => {
       });
       const llm = byId(await runChecks(deps), 'llm');
       expect(llm?.status).toBe('warn');
-      expect(llm?.title).toBe('Не удалось проверить ключ LLM через прокси');
+      expect(llm?.title).toBe('Не удалось получить список моделей LLM');
     }
   });
 
@@ -214,7 +252,7 @@ describe('runChecks', () => {
     expect(overdue).toHaveBeenCalledWith(new Date('2026-11-21T10:00:00Z'));
     expect(byId(checks, 'schedule')).toMatchObject({
       status: 'warn',
-      title: 'Будильник не срабатывает – настройте cron-job.org',
+      title: 'Выпуски по расписанию опаздывают',
     });
   });
 

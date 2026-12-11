@@ -5,6 +5,7 @@ import PrivacyPage from './page';
 
 async function render(env: Record<string, string>): Promise<string> {
   vi.stubEnv('PRIVACY_CONTACT', env.PRIVACY_CONTACT ?? '');
+  vi.stubEnv('LLM_PROVIDER', env.LLM_PROVIDER ?? '');
   vi.stubEnv('LLM_BASE_URL', env.LLM_BASE_URL ?? '');
   return renderToStaticMarkup(await PrivacyPage({ searchParams: Promise.resolve({}) }));
 }
@@ -32,5 +33,13 @@ describe('/privacy', () => {
     expect(html).toContain('href="https://t.me/paper_admin"');
     expect(html).toContain('@paper_admin');
     expect(html).toContain('через прокси api.proxyapi.ru');
+  });
+  it('discloses a compatible API without a Google data use notice', async () => {
+    const html = await render({
+      LLM_PROVIDER: 'openai-compatible',
+      LLM_BASE_URL: 'https://api.deepseek.com',
+    });
+    expect(html).toContain('в API языковой модели по адресу api.deepseek.com');
+    expect(html).not.toContain('Google');
   });
 });

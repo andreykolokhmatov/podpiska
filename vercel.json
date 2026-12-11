@@ -1,5 +1,16 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["fra1"],
-  "buildCommand": "pnpm release && pnpm build"
+  "buildCommand": "pnpm release && pnpm build",
+  "functions": {
+    "src/app/api/cron/queue/route.ts": {
+      "experimentalTriggers": [{ "type": "queue/v2beta", "topic": "podpiska-tick" }]
+    }
+  },
+  "schedules": {
+    "podpiska-tick": {
+      "schedule": "0 * * * *",
+      "topic": "podpiska-tick"
+    }
+  }
 }

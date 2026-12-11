@@ -1,6 +1,8 @@
-import { APICallError, generateText } from 'ai';
+import { APICallError, generateText, Output } from 'ai';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 
+import { getLlmEnv } from '@/lib/env';
 import { createLlm } from './client';
 import { llmConfigFromEnv } from './config';
 import { LlmQuotaExhaustedError, withRateLimitRetry } from './retry';
@@ -11,6 +13,8 @@ const geminiResponse = {
 };
 
 describe('createLlm', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
   it('sends requests to <baseURL>/models/<id>:generateContent with x-goog-api-key', async () => {
     const fetchSpy = vi.fn<typeof fetch>(
       async () =>
@@ -63,7 +67,6 @@ describe('createLlm', () => {
         GOOGLE_GENERATIVE_AI_API_KEY: undefined,
       }),
     ).toThrow(/GOOGLE_GENERATIVE_AI_API_KEY/);
-    vi.unstubAllEnvs();
   });
 
   it('passes LLM_CONCURRENCY through as llm.concurrency', () => {
@@ -78,6 +81,115 @@ describe('createLlm', () => {
       }),
     );
     expect(llm.concurrency).toBe(1);
+  });
+
+  it('prefers the common key when both Gemini keys are set', () => {
+    const config = llmConfigFromEnv(
+      getLlmEnv({ LLM_API_KEY: 'common-key', GOOGLE_GENERATIVE_AI_API_KEY: 'old-key' }),
+    );
+    expect(config.apiKey).toBe('common-key');
+  });
+
+  it.each([
+    { mode: 'schema', baseURL: 'https://compatible.example/v1', model: 'smart' },
+    { mode: 'object', baseURL: 'https://api.deepseek.com', model: 'deepseek-flash' },
+  ])('uses JSON $mode mode at $baseURL', async ({ mode, baseURL, model }) => {
+    const fetchSpy = vi.fn<typeof fetch>(async () =>
+      Response.json({
+        choices: [
+          {
+            index: 0,
+            message: { role: 'assistant', content: '{"title":"News"}' },
+            finish_reason: 'stop',
+          },
+        ],
+      }),
+    );
+    const llm = createLlm(
+      llmConfigFromEnv(
+        getLlmEnv({
+          LLM_PROVIDER: 'openai-compatible',
+          LLM_API_KEY: 'test-key',
+          LLM_BASE_URL: baseURL,
+          LLM_MODEL_FAST: 'fast',
+          LLM_MODEL_SMART: model,
+          LLM_OPENAI_JSON_MODE: mode,
+        }),
+      ),
+      { fetch: fetchSpy },
+    );
+
+    const result = await generateText({
+      model: llm.smart.model,
+      providerOptions: llm.smart.providerOptions,
+      output: Output.object({ schema: z.object({ title: z.string() }) }),
+      system: 'Use only known facts.',
+      prompt: 'Summarize',
+    });
+    expect(result.output).toEqual({ title: 'News' });
+    const [url, init] = fetchSpy.mock.calls[0] ?? [];
+    expect(String(url)).toBe(`${baseURL}/chat/completions`);
+    expect(new Headers(init?.headers).get('authorization')).toBe('Bearer test-key');
+    const body = JSON.parse(String(init?.body)) as unknown;
+    expect(body).toMatchObject({ model, response_format: { type: `json_${mode}` } });
+    if (mode === 'object') {
+      expect(body).toMatchObject({
+        messages: [
+          {
+            role: 'system',
+            content: expect.stringMatching(/^Use only known facts\.[\s\S]+"title"/),
+          },
+          { role: 'user' },
+        ],
+      });
+    } else {
+      expect(body).toMatchObject({
+        response_format: { json_schema: { schema: { required: ['title'] } } },
+      });
+    }
+  });
+
+  it('requests structured output from the native Anthropic messages API', async () => {
+    vi.stubEnv('ANTHROPIC_BASE_URL', 'https://other.example');
+    const fetchSpy = vi.fn<typeof fetch>(async () =>
+      Response.json({
+        id: 'msg_1',
+        type: 'message',
+        role: 'assistant',
+        model: 'claude-sonnet-4-6',
+        content: [{ type: 'text', text: '{"title":"News"}' }],
+        stop_reason: 'end_turn',
+        stop_sequence: null,
+        usage: { input_tokens: 14, output_tokens: 7 },
+      }),
+    );
+    const llm = createLlm(
+      llmConfigFromEnv(
+        getLlmEnv({
+          LLM_PROVIDER: 'anthropic',
+          LLM_API_KEY: 'test-key',
+          LLM_MODEL_FAST: 'claude-sonnet-4-6',
+          LLM_MODEL_SMART: 'claude-sonnet-4-6',
+        }),
+      ),
+      { fetch: fetchSpy },
+    );
+    const result = await generateText({
+      model: llm.fast.model,
+      providerOptions: llm.fast.providerOptions,
+      maxOutputTokens: llm.fast.maxOutputTokens ?? 8_000,
+      output: Output.object({ schema: z.object({ title: z.string() }) }),
+      prompt: 'Summarize',
+    });
+    expect(result.output).toEqual({ title: 'News' });
+    const [url, init] = fetchSpy.mock.calls[0] ?? [];
+    expect(String(url)).toBe('https://api.anthropic.com/v1/messages');
+    expect(new Headers(init?.headers).get('x-api-key')).toBe('test-key');
+    expect(init?.redirect).toBe('error');
+    expect(JSON.parse(String(init?.body))).toMatchObject({
+      model: 'claude-sonnet-4-6',
+      output_config: { format: { type: 'json_schema' } },
+    });
   });
 });
 

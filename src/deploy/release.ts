@@ -95,6 +95,7 @@ export async function release(deps: ReleaseDeps): Promise<number> {
     env.TELEGRAM_BOT_TOKEN,
     env.TELEGRAM_WEBHOOK_SECRET,
     env.CRON_SECRET,
+    env.LLM_API_KEY,
     env.GOOGLE_GENERATIVE_AI_API_KEY,
   ];
 

@@ -40,6 +40,19 @@ describe('getPrivacyInfo', () => {
     ).toEqual({ kind: 'direct' });
   });
 
+  it('names the recipient for native Anthropic and compatible providers', () => {
+    expect(getPrivacyInfo({ LLM_PROVIDER: 'anthropic' }).llm).toEqual({
+      kind: 'external',
+      host: 'api.anthropic.com',
+    });
+    expect(
+      getPrivacyInfo({
+        LLM_PROVIDER: 'openai-compatible',
+        LLM_BASE_URL: 'https://llm.example/v1',
+      }).llm,
+    ).toEqual({ kind: 'external', host: 'llm.example' });
+  });
+
   it('reports an invalid base URL as an unknown proxy', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     expect(getPrivacyInfo({ LLM_BASE_URL: 'ftp://x.example' }).llm).toEqual({

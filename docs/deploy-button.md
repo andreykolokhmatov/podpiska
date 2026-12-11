@@ -7,15 +7,15 @@
 
 ## Параметры
 
-| Параметр          | Значение                                                                                                         |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `repository-url`  | `https://github.com/andreykolokhmatov/podpiska`                                                                  |
-| `project-name`    | `podpiska`                                                                                                       |
-| `repository-name` | `podpiska`                                                                                                       |
-| `env`             | `TELEGRAM_BOT_TOKEN,GOOGLE_GENERATIVE_AI_API_KEY,OWNER_TELEGRAM_ID`                                              |
-| `envDescription`  | `Токен бота из @BotFather, ключ Gemini из aistudio.google.com/apikey и ваш числовой Telegram id из @userinfobot` |
-| `envLink`         | `https://github.com/andreykolokhmatov/podpiska#deploy-env` (якорь `<a id="deploy-env">` в README)                |
-| `stores`          | JSON ниже, через `encodeURIComponent`                                                                            |
+| Параметр          | Значение                                                                                          |
+| ----------------- | ------------------------------------------------------------------------------------------------- |
+| `repository-url`  | `https://github.com/andreykolokhmatov/podpiska`                                                   |
+| `project-name`    | `podpiska`                                                                                        |
+| `repository-name` | `podpiska`                                                                                        |
+| `env`             | `TELEGRAM_BOT_TOKEN,LLM_API_KEY,OWNER_TELEGRAM_ID`                                                |
+| `envDescription`  | `Токен бота из @BotFather, ключ API модели и ваш числовой Telegram ID из @userinfobot`            |
+| `envLink`         | `https://github.com/andreykolokhmatov/podpiska#deploy-env` (якорь `<a id="deploy-env">` в README) |
+| `stores`          | JSON ниже, через `encodeURIComponent`                                                             |
 
 `stores` (интеграция Neon из Vercel Marketplace):
 
@@ -42,14 +42,17 @@ const stores = [{ type: 'integration', integrationSlug: 'neon', productSlug: 'ne
 console.log('https://vercel.com/new/clone'
   + '?repository-url=' + e('https://github.com/andreykolokhmatov/podpiska')
   + '&project-name=podpiska&repository-name=podpiska'
-  + '&env=TELEGRAM_BOT_TOKEN,GOOGLE_GENERATIVE_AI_API_KEY,OWNER_TELEGRAM_ID'
-  + '&envDescription=' + e('Токен бота из @BotFather, ключ Gemini из aistudio.google.com/apikey и ваш числовой Telegram id из @userinfobot')
+  + '&env=TELEGRAM_BOT_TOKEN,LLM_API_KEY,OWNER_TELEGRAM_ID'
+  + '&envDescription=' + e('Токен бота из @BotFather, ключ API модели и ваш числовой Telegram ID из @userinfobot')
   + '&envLink=' + e('https://github.com/andreykolokhmatov/podpiska#deploy-env')
   + '&stores=' + e(JSON.stringify(stores)));
 "
 ```
 
 Результат вставить в README в ссылку вокруг `https://vercel.com/button`.
+Для ссылки «Деплой с другим API» добавьте к `env` поля
+`LLM_PROVIDER,LLM_BASE_URL,LLM_MODEL_FAST,LLM_MODEL_SMART,LLM_OPENAI_JSON_MODE`, а в `envDefaults`
+передайте URL-кодированный JSON `{"LLM_PROVIDER":"openai-compatible","LLM_BASE_URL":"https://openrouter.ai/api/v1","LLM_OPENAI_JSON_MODE":"schema"}`.
 
 ## Проверить вживую
 

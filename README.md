@@ -73,8 +73,8 @@ flowchart LR
 Понадобятся аккаунты GitHub, [Vercel](https://vercel.com) (Hobby бесплатный) и Telegram.
 Базу Neon Vercel создаст сам. Ничего ставить на компьютер не нужно.
 
-После шагов 1–5 бот уже собирает выпуски. Шаги 6–8 добавляют кнопку «Поделиться», выпуски по
-расписанию и финальную проверку.
+После шагов 1–5 бот уже собирает выпуски. Vercel подключает расписание при деплое.
+Включить получение выпусков можно в Mini App после первого выпуска.
 
 <a id="deploy-env"></a>
 
@@ -85,14 +85,12 @@ flowchart LR
 
 **Проверка:** бот открывается по ссылке `t.me/<username>`, токен сохранён.
 
-### 2. Ключ Gemini
+### 2. Ключ API модели
 
-Получите бесплатный ключ на [aistudio.google.com/apikey](https://aistudio.google.com/apikey) –
-это `GOOGLE_GENERATIVE_AI_API_KEY`. Из России сайт открывается только через VPN, но VPN нужен
-**только чтобы получить ключ**: сам сервер работает во Франкфурте (регион Vercel `fra1`).
-Оплата в рублях без VPN – см. [ProxyAPI](#llm-и-деньги).
-
-**Проверка:** ключ скопирован, обычно он начинается с `AIza`.
+Для быстрого старта получите ключ [Google AI Studio](https://aistudio.google.com/apikey).
+Есть также прямой API Anthropic и OpenAI-совместимые API, в том числе OpenAI, OpenRouter,
+Groq и DeepSeek. Для них понадобятся API-адрес и идентификаторы моделей из кабинета
+провайдера. См. [примеры настроек](#llm-и-деньги).
 
 ### 3. Ваш Telegram ID
 
@@ -103,12 +101,16 @@ flowchart LR
 
 ### 4. Deploy на Vercel
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fandreykolokhmatov%2Fpodpiska&project-name=podpiska&repository-name=podpiska&env=TELEGRAM_BOT_TOKEN,GOOGLE_GENERATIVE_AI_API_KEY,OWNER_TELEGRAM_ID&envDescription=%D0%A2%D0%BE%D0%BA%D0%B5%D0%BD%20%D0%B1%D0%BE%D1%82%D0%B0%20%D0%B8%D0%B7%20%40BotFather%2C%20%D0%BA%D0%BB%D1%8E%D1%87%20Gemini%20%D0%B8%D0%B7%20aistudio.google.com%2Fapikey%20%D0%B8%20%D0%B2%D0%B0%D1%88%20%D1%87%D0%B8%D1%81%D0%BB%D0%BE%D0%B2%D0%BE%D0%B9%20Telegram%20id%20%D0%B8%D0%B7%20%40userinfobot&envLink=https%3A%2F%2Fgithub.com%2Fandreykolokhmatov%2Fpodpiska%23deploy-env&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fandreykolokhmatov%2Fpodpiska&project-name=podpiska&repository-name=podpiska&env=TELEGRAM_BOT_TOKEN,LLM_API_KEY,OWNER_TELEGRAM_ID&envDescription=%D0%A2%D0%BE%D0%BA%D0%B5%D0%BD%20%D0%B1%D0%BE%D1%82%D0%B0%20%D0%B8%D0%B7%20%40BotFather%2C%20%D0%BA%D0%BB%D1%8E%D1%87%20API%20%D0%BC%D0%BE%D0%B4%D0%B5%D0%BB%D0%B8%20%D0%B8%20%D0%B2%D0%B0%D1%88%20%D1%87%D0%B8%D1%81%D0%BB%D0%BE%D0%B2%D0%BE%D0%B9%20Telegram%20ID%20%D0%B8%D0%B7%20%40userinfobot&envLink=https%3A%2F%2Fgithub.com%2Fandreykolokhmatov%2Fpodpiska%23deploy-env&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D) · Gemini
+
+[Деплой с другим API](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fandreykolokhmatov%2Fpodpiska&project-name=podpiska&repository-name=podpiska&env=TELEGRAM_BOT_TOKEN,LLM_API_KEY,OWNER_TELEGRAM_ID,LLM_PROVIDER,LLM_BASE_URL,LLM_MODEL_FAST,LLM_MODEL_SMART,LLM_OPENAI_JSON_MODE&envDescription=%D0%A3%D0%BA%D0%B0%D0%B6%D0%B8%D1%82%D0%B5%20%D0%BF%D1%80%D0%BE%D0%B2%D0%B0%D0%B9%D0%B4%D0%B5%D1%80%D0%B0%2C%20%D0%B0%D0%B4%D1%80%D0%B5%D1%81%20%D0%B5%D0%B3%D0%BE%20API%20%D0%B8%20%D0%B4%D0%B2%D0%B5%20%D0%BC%D0%BE%D0%B4%D0%B5%D0%BB%D0%B8.%20%D0%9F%D0%BE%D0%B4%D0%BE%D0%B9%D0%B4%D1%83%D1%82%20%D0%BE%D0%B4%D0%B8%D0%BD%D0%B0%D0%BA%D0%BE%D0%B2%D1%8B%D0%B5%20%D0%B8%D0%B4%D0%B5%D0%BD%D1%82%D0%B8%D1%84%D0%B8%D0%BA%D0%B0%D1%82%D0%BE%D1%80%D1%8B%20%D0%BC%D0%BE%D0%B4%D0%B5%D0%BB%D0%B5%D0%B9.&envLink=https%3A%2F%2Fgithub.com%2Fandreykolokhmatov%2Fpodpiska%23deploy-env&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D&envDefaults=%7B%22LLM_PROVIDER%22%3A%22openai-compatible%22%2C%22LLM_BASE_URL%22%3A%22https%3A%2F%2Fopenrouter.ai%2Fapi%2Fv1%22%2C%22LLM_OPENAI_JSON_MODE%22%3A%22schema%22%7D) открывает ту же настройку Neon и дополнительные поля.
+В форме по умолчанию выбран OpenRouter. Для прямого Anthropic укажите
+`LLM_PROVIDER=anthropic` и `LLM_BASE_URL=https://api.anthropic.com/v1`.
 
 1. Нажмите кнопку. Vercel создаст копию репозитория в вашем GitHub (можно приватную).
 2. Создайте базу Neon, регион – **Frankfurt (`aws-eu-central-1`)**, рядом с сервером.
    Vercel сам положит `DATABASE_URL` и `DATABASE_URL_UNPOOLED`.
-3. Вставьте три значения из шагов 1–3 и нажмите Deploy. Сборка идёт пару минут.
+3. Вставьте значения из шагов 1–3. Для другого API заполните дополнительные поля. Нажмите Deploy. Сборка идёт пару минут.
 
 `APP_URL`, `TELEGRAM_WEBHOOK_SECRET` и `CRON_SECRET` вычисляются автоматически. Production-билд
 сам применяет миграции базы и настраивает бота: webhook, `/start` и кнопку «Открыть» у поля
@@ -135,29 +137,20 @@ Configure Mini App → Enable Mini App** → адрес деплоя (`https://<
 
 **Проверка:** в профиле бота есть кнопка открытия приложения.
 
-### 7. Будильник на cron-job.org
+### 7. Расписание выпусков
 
-Без этого шага выпуски собираются только кнопкой. По расписанию их запускает внешний будильник
-раз в час. Зарегистрируйтесь на
-[cron-job.org](https://cron-job.org) (бесплатно) → **Create cronjob**:
+После первого выпуска задайте дни, время и часовой пояс в Mini App. Vercel Schedules
+проверяет готовые к запуску выпуски раз в час. На Hobby запуск проверки может
+сдвигаться до 15 минут, затем идёт сборка выпуска. Настройки таймера входят в конфигурацию проекта. [Лимиты Vercel Schedules](https://vercel.com/docs/schedules/limits)
 
-| Поле                      | Значение                                    |
-| ------------------------- | ------------------------------------------- |
-| URL                       | `https://<проект>.vercel.app/api/cron/tick` |
-| Расписание                | каждый час, на 1-й минуте                   |
-| Advanced → Request method | `POST`                                      |
-| Advanced → Headers        | `Authorization: Bearer <CRON_SECRET>`       |
-
-Готовые значения с секретом – в блоке «Расписание (cron-job.org)» на `/setup` (или
-`pnpm selfhost:check --show-cron` локально).
-
-**Проверка:** «Test run» в cron-job.org возвращает `200`.
+В Vercel → **Schedules** проверьте историю задачи `podpiska-tick`. Если уже настроен
+cron-job.org, отключите внешнее задание после успешной проверки автоотправки на Vercel.
 
 ### 8. /setup – всё зелёное
 
 Откройте `https://<проект>.vercel.app/setup`, вставьте токен бота (он проверяется на сервере
 и нигде не сохраняется). Страница проверит переменные, базу и миграции, бота (webhook, кнопку
-меню, Main Mini App), ключ Gemini и расписание, а у красных пунктов подскажет, что сделать.
+меню, Main Mini App), доступность моделей и расписание, а у красных пунктов подскажет, что сделать.
 Кнопка «Настроить бота» повторно ставит webhook и меню; работает только на production-деплое.
 Что-то не работает – начните отсюда.
 
@@ -165,18 +158,45 @@ Configure Mini App → Enable Mini App** → адрес деплоя (`https://<
 
 ## LLM и деньги
 
-- **Бесплатный ключ Gemini** (основной путь, `LLM_BASE_URL` пустой). Лимиты бесплатного тарифа
-  Google меняет – актуальные смотрите в [AI Studio](https://aistudio.google.com/rate-limit) и
-  [документации](https://ai.google.dev/gemini-api/docs/rate-limits). Наша оценка – до ~10
-  каналов на бесплатном ключе; это оценка, а не замер. Если сборка падает с 429 – поставьте
-  `LLM_CONCURRENCY=1`. Учтите: данные бесплатного тарифа Google может использовать для
-  улучшения своих моделей ([условия](https://ai.google.dev/gemini-api/terms)).
-- **Платный ключ Gemini** – тот же ключ с подключённым биллингом в Google Cloud, лимиты выше.
-- **[ProxyAPI](https://proxyapi.ru)** – оплата в рублях, работает из России:
-  `LLM_BASE_URL=https://api.proxyapi.ru/google/v1beta`, ключ ProxyAPI в
-  `GOOGLE_GENERATIVE_AI_API_KEY`. ProxyAPI заранее резервирует баланс под максимальный ответ.
-- **Модели.** По умолчанию выжимки – `gemini-3.5-flash-lite`, сборка выпуска –
-  `gemini-3.5-flash`. Менять через `LLM_MODEL_FAST` / `LLM_MODEL_SMART`.
+| Провайдер                                              | `LLM_PROVIDER`          | `LLM_BASE_URL`                           |
+| ------------------------------------------------------ | ----------------------- | ---------------------------------------- |
+| [Google AI Studio](https://aistudio.google.com/apikey) | `google` (по умолчанию) | пусто                                    |
+| [ProxyAPI](https://proxyapi.ru) для Gemini             | `google`                | `https://api.proxyapi.ru/google/v1beta`  |
+| [Anthropic](https://console.anthropic.com/)            | `anthropic`             | пусто или `https://api.anthropic.com/v1` |
+| [OpenAI](https://platform.openai.com/api-keys)         | `openai-compatible`     | `https://api.openai.com/v1`              |
+| [OpenRouter](https://openrouter.ai/keys)               | `openai-compatible`     | `https://openrouter.ai/api/v1`           |
+| [Groq](https://console.groq.com/keys)                  | `openai-compatible`     | `https://api.groq.com/openai/v1`         |
+| [DeepSeek](https://platform.deepseek.com/api_keys)     | `openai-compatible`     | `https://api.deepseek.com`               |
+
+Ключ задаётся в `LLM_API_KEY`. Для Google по-прежнему работает
+`GOOGLE_GENERATIVE_AI_API_KEY`, если `LLM_API_KEY` пуст. Для остальных провайдеров задайте
+`LLM_MODEL_FAST` и `LLM_MODEL_SMART` по каталогу провайдера. Одну модель можно указать дважды.
+У Gemini по умолчанию `gemini-3.5-flash-lite` для выжимок и `gemini-3.5-flash` для сборки.
+
+Для OpenAI-совместимого API нужна модель с Chat Completions и одним из двух режимов JSON.
+По умолчанию используется JSON Schema. Для JSON Object, например у DeepSeek, задайте
+`LLM_OPENAI_JSON_MODE=object`. Приложение проверяет результат по схеме в обоих режимах.
+
+Пример для [DeepSeek](https://api-docs.deepseek.com/guides/json_mode/)
+
+```dotenv
+LLM_PROVIDER=openai-compatible
+LLM_API_KEY=<ключ из кабинета DeepSeek>
+LLM_BASE_URL=https://api.deepseek.com
+LLM_MODEL_FAST=deepseek-flash
+LLM_MODEL_SMART=deepseek-flash
+LLM_OPENAI_JSON_MODE=object
+```
+
+Бесплатные варианты есть у [Gemini](https://ai.google.dev/gemini-api/docs/rate-limits),
+[Groq](https://console.groq.com/docs/rate-limits) и
+[OpenRouter](https://openrouter.ai/docs/api/reference/limits) (модели с суффиксом `:free`).
+Для пробы с Groq можно начать с пары `openai/gpt-oss-20b` / `openai/gpt-oss-120b`.
+Обе модели [поддерживают JSON Schema](https://console.groq.com/docs/structured-outputs).
+Учитывайте лимит токенов в минуту при сборке большого выпуска.
+При ошибке 429 попробуйте `LLM_CONCURRENCY=1`. При исчерпании дневной квоты
+придётся дождаться её обновления или выбрать другой тариф.
+
 - **Хостинг.** Vercel Hobby и Neon Free хватает для личного использования. Hobby –
   некоммерческий тариф: если продаёте доступ к своему экземпляру, нужен Vercel Pro.
 
@@ -193,7 +213,9 @@ Configure Mini App → Enable Mini App** → адрес деплоя (`https://<
 | `APP_URL`                     | домен Vercel            | свой домен; https обязателен                                                    |
 | `TELEGRAM_WEBHOOK_SECRET`     | из токена бота          | секрет webhook                                                                  |
 | `CRON_SECRET`                 | из токена бота          | Bearer-секрет `/api/cron/tick`, ≥32 символов                                    |
-| `LLM_BASE_URL`                | API Google              | Gemini-совместимый прокси, например ProxyAPI                                    |
+| `LLM_PROVIDER`                | `google`                | Протокол API модели                                                             |
+| `LLM_BASE_URL`                | API провайдера          | Обязателен для `openai-compatible`                                              |
+| `LLM_OPENAI_JSON_MODE`        | `schema`                | `object` для совместимых моделей с режимом JSON Object                          |
 | `LLM_MODEL_FAST`              | `gemini-3.5-flash-lite` | модель выжимок каналов                                                          |
 | `LLM_MODEL_SMART`             | `gemini-3.5-flash`      | модель сборки выпуска                                                           |
 | `LLM_CONCURRENCY`             | `3`                     | параллельных вызовов LLM, 1..10; `1` при 429                                    |
@@ -273,14 +295,14 @@ Mini App внутри Telegram открывается только по https: �
 
 Claude Code или Codex хорошо помогают с локальной разработкой: прочитать код, запустить
 `pnpm selfhost:check` и разобрать его вывод, найти причину падения в логах. Но клики в Vercel,
-@BotFather, AI Studio и cron-job.org делает человек: агенту не нужен доступ к вашим аккаунтам
+@BotFather и кабинете API-провайдера делает человек: агенту не нужен доступ к вашим аккаунтам
 и секретам.
 
 ## FAQ
 
-**Можно ли использовать подписку Claude / ChatGPT / Codex вместо ключа Gemini?**
-Нет. Подписки – это доступ к чату, а не API для серверов, и их условия запрещают такое
-использование. Нужен API-ключ.
+**Какой ключ нужен для Claude или ChatGPT?**
+Нужен отдельный серверный API-ключ из кабинета Anthropic или OpenAI. Подписка на чат
+сама по себе API-ключа не выдаёт.
 
 **Можно ли без Vercel?**
 Да, если есть Node 22.17+, Postgres и публичный https-адрес: `pnpm build && pnpm start`,
@@ -288,11 +310,13 @@ Claude Code или Codex хорошо помогают с локальной р�
 PDF рендерит `@sparticuz/chromium`, он работает только на Linux serverless; в другом
 окружении укажите `CHROME_EXECUTABLE_PATH`.
 
-**Почему не GitHub Actions cron и не Vercel Cron?**
-Vercel Cron на Hobby срабатывает раз в день – мало для почасового расписания. GitHub Actions
-cron теряет запуски, отключается после 60 дней без активности в репозитории и не работает в
-форках. `.github/workflows/tick.yml` оставлен как резерв: задайте в репозитории секреты
-`CRON_SECRET` и `APP_URL`.
+**Как запустить расписание на другом хостинге?**
+
+Настройте почасовой `POST /api/cron/tick` с заголовком `Authorization: Bearer <CRON_SECRET>`.
+Готовые параметры для cron-job.org есть в разделе «Резервный запуск расписания» на
+`/setup` или в выводе `pnpm selfhost:check --show-cron`. GitHub Actions тоже можно
+использовать как резерв через `.github/workflows/tick.yml` с секретами
+`CRON_SECRET` и `APP_URL` в репозитории.
 
 **Работает на localhost?**
 Сайт и газета – да. Mini App в Telegram и webhook бота требуют https (см. туннель выше);

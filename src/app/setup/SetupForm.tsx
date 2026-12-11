@@ -225,10 +225,10 @@ interface CronSectionProps {
 export function CronSection({ cron, error, pending, busy, onShow }: CronSectionProps) {
   return (
     <section className="su-cron" aria-labelledby="su-cron-title">
-      <h2 id="su-cron-title">Расписание (cron-job.org)</h2>
+      <h2 id="su-cron-title">Резервный запуск расписания</h2>
       <p>
-        Выпуски по расписанию запускает внешний будильник: раз в час он стучится в этот экземпляр.
-        Бесплатного cron-job.org для этого достаточно.
+        На Vercel расписание ставится при деплое. Для другого хостинга или как резерв можно
+        настроить внешний сервис, например cron-job.org.
       </p>
       {cron === null ? (
         <button type="button" onClick={onShow} disabled={busy}>

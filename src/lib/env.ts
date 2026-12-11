@@ -38,7 +38,7 @@ const databaseUrlUnpooled = z.preprocess(
   postgresUrl('must be a postgres:// or postgresql:// URL').optional(),
 );
 
-const llmProviders = ['google'] as const;
+const llmProviders = ['google', 'anthropic', 'openai-compatible'] as const;
 
 const boundedInt = (min: number, max: number, fallback: number) => {
   const message = `must be an integer ${min}..${max}`;
@@ -82,36 +82,66 @@ const llmShape = {
     emptyToUndefined,
     z.enum(llmProviders, { error: `must be one of: ${llmProviders.join(', ')}` }).default('google'),
   ),
-  LLM_MODEL_FAST: z.preprocess(
-    emptyToUndefined,
-    z.string().min(1).default('gemini-3.5-flash-lite'),
-  ),
-  LLM_MODEL_SMART: z.preprocess(emptyToUndefined, z.string().min(1).default('gemini-3.5-flash')),
-  // Empty means the provider's own API (e.g. generativelanguage.googleapis.com).
+  LLM_MODEL_FAST: optionalString(),
+  LLM_MODEL_SMART: optionalString(),
   LLM_BASE_URL: z.preprocess(
     emptyToUndefined,
     z
       .url({ protocol: /^https?$/, error: 'must be an http(s) URL' })
+      .pipe(
+        z.string().refine((value) => {
+          const url = new URL(value);
+          return !url.username && !url.password && !url.search && !url.hash;
+        }, 'must not contain credentials, query parameters, or a fragment'),
+      )
       .transform((value) => value.replace(/\/+$/, ''))
       .optional(),
   ),
   GOOGLE_GENERATIVE_AI_API_KEY: optionalString(),
+  LLM_API_KEY: optionalString(),
+  LLM_OPENAI_JSON_MODE: z.preprocess(
+    emptyToUndefined,
+    z.enum(['schema', 'object'], { error: 'must be schema or object' }).optional(),
+  ),
   // Parallel LLM calls of one build; 1 suits a free-tier key with a low RPM.
   LLM_CONCURRENCY: boundedInt(1, 10, 3),
 };
 
-const requireProviderKey = (
-  env: { LLM_PROVIDER: string; GOOGLE_GENERATIVE_AI_API_KEY?: string | undefined },
-  ctx: z.RefinementCtx,
-): void => {
-  if (env.LLM_PROVIDER === 'google' && env.GOOGLE_GENERATIVE_AI_API_KEY === undefined) {
+const llmInputSchema = z.object(llmShape);
+type LlmInput = z.infer<typeof llmInputSchema>;
+
+const requireProviderConfig = (env: LlmInput, ctx: z.RefinementCtx): void => {
+  const google = env.LLM_PROVIDER === 'google';
+  if (
+    env.LLM_API_KEY === undefined &&
+    (!google || env.GOOGLE_GENERATIVE_AI_API_KEY === undefined)
+  ) {
     ctx.addIssue({
       code: 'custom',
-      path: ['GOOGLE_GENERATIVE_AI_API_KEY'],
-      message: 'is required when LLM_PROVIDER=google',
+      path: [google ? 'GOOGLE_GENERATIVE_AI_API_KEY' : 'LLM_API_KEY'],
+      message: google ? 'is required unless LLM_API_KEY is set' : 'is required',
+    });
+  }
+  if (google) return;
+  for (const key of ['LLM_MODEL_FAST', 'LLM_MODEL_SMART'] as const) {
+    if (env[key] === undefined) {
+      ctx.addIssue({ code: 'custom', path: [key], message: 'is required for this provider' });
+    }
+  }
+  if (env.LLM_PROVIDER === 'openai-compatible' && env.LLM_BASE_URL === undefined) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['LLM_BASE_URL'],
+      message: 'is required for this provider',
     });
   }
 };
+
+const withLlmDefaults = <T extends LlmInput>(env: T) => ({
+  ...env,
+  LLM_MODEL_FAST: env.LLM_MODEL_FAST ?? 'gemini-3.5-flash-lite',
+  LLM_MODEL_SMART: env.LLM_MODEL_SMART ?? 'gemini-3.5-flash',
+});
 
 const BOT_TOKEN_PATTERN = /^\d+:[\w-]+$/;
 
@@ -252,12 +282,13 @@ const envSchema = z
     PRIVACY_CONTACT: z.preprocess(emptyToUndefined, z.string().optional()),
   })
   .superRefine((env, ctx) => {
-    requireProviderKey(env, ctx);
+    requireProviderConfig(env, ctx);
     requireOwnerWhenPrivate(env, ctx);
     if (env.PRIVACY_CONTACT !== undefined && parsePrivacyContact(env.PRIVACY_CONTACT) === null) {
       ctx.addIssue({ code: 'custom', path: ['PRIVACY_CONTACT'], message: PRIVACY_CONTACT_MESSAGE });
     }
-  });
+  })
+  .transform(withLlmDefaults);
 
 export type Env = z.infer<typeof envSchema>;
 
@@ -312,7 +343,7 @@ export function getDatabaseUrl(
   return options.unpooled === true ? (DATABASE_URL_UNPOOLED ?? DATABASE_URL) : DATABASE_URL;
 }
 
-const llmEnvSchema = z.object(llmShape).superRefine(requireProviderKey);
+const llmEnvSchema = llmInputSchema.superRefine(requireProviderConfig).transform(withLlmDefaults);
 
 export type LlmEnv = z.infer<typeof llmEnvSchema>;
 

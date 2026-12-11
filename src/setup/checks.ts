@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 import { botStatus, type BotStatus, type StatusApi } from '@/bot/configure';
 import {
   EnvError,
@@ -9,6 +11,7 @@ import {
   parseEnv,
   type EnvSource,
 } from '@/lib/env';
+import { llmBaseURL, llmConfigFromEnv, type LlmConfig } from '@/llm/config';
 
 import type { Check, CheckId } from './contract';
 
@@ -35,7 +38,6 @@ export interface CheckDeps {
   timeoutMs?: number;
 }
 
-export const GOOGLE_API_BASE = 'https://generativelanguage.googleapis.com/v1beta';
 /** A slot this late was missed by more than one hourly tick. */
 export const OVERDUE_MS = 2 * 3_600_000;
 const DEFAULT_TIMEOUT_MS = 10_000;
@@ -259,65 +261,96 @@ async function botChecks(deps: CheckDeps, timeoutMs: number): Promise<Check[]> {
   }
 }
 
-const modelId = (name: unknown): string | null =>
-  typeof name === 'string' ? name.replace(/^models\//, '') : null;
-
-const modelNames = (body: unknown): Set<string> => {
-  const models = (body as { models?: unknown } | null)?.models;
-  const ids = new Set<string>();
-  if (!Array.isArray(models)) return ids;
-  for (const model of models) {
-    const id = modelId((model as { name?: unknown } | null)?.name);
-    if (id !== null) ids.add(id);
-  }
-  return ids;
-};
+const googleModels = z.object({
+  models: z.array(z.object({ name: z.string() })),
+  nextPageToken: z.string().optional(),
+});
+const dataModels = z.object({
+  data: z.array(z.object({ id: z.string() })),
+  has_more: z.boolean().optional(),
+});
 
 const BAD_KEY_HINT =
-  'Проверьте GOOGLE_GENERATIVE_AI_API_KEY (ключ из aistudio.google.com/apikey) и сделайте Redeploy';
+  'Проверьте ключ выбранного API в LLM_API_KEY (для Gemini также можно использовать GOOGLE_GENERATIVE_AI_API_KEY) и сделайте Redeploy';
+
+function modelListRequest(config: LlmConfig): { url: string; headers: Record<string, string> } {
+  const { provider, apiKey } = config;
+  const baseURL = llmBaseURL(config);
+  switch (provider) {
+    case 'google':
+      return {
+        url: `${baseURL}/models?pageSize=1000`,
+        headers: { 'x-goog-api-key': apiKey },
+      };
+    case 'anthropic':
+      return {
+        url: `${baseURL}/models`,
+        headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
+      };
+    case 'openai-compatible':
+      return { url: `${baseURL}/models`, headers: { authorization: `Bearer ${apiKey}` } };
+  }
+}
+
+function modelList(provider: LlmConfig['provider'], body: unknown) {
+  if (provider === 'google') {
+    const parsed = googleModels.safeParse(body);
+    if (!parsed.success) return undefined;
+    return {
+      ids: new Set(parsed.data.models.map(({ name }) => name.replace(/^models\//, ''))),
+      partial: Boolean(parsed.data.nextPageToken),
+    };
+  }
+  const parsed = dataModels.safeParse(body);
+  if (!parsed.success) return undefined;
+  return {
+    ids: new Set(parsed.data.data.map(({ id }) => id)),
+    partial: parsed.data.has_more === true,
+  };
+}
 
 async function llmChecks(deps: CheckDeps, timeoutMs: number): Promise<Check[]> {
-  let env;
+  let config: LlmConfig;
   try {
-    env = getLlmEnv(deps.env);
+    config = llmConfigFromEnv(getLlmEnv(deps.env));
   } catch (error) {
     if (!(error instanceof EnvError)) throw error;
-    return [check('llm', 'fail', 'Не задан ключ LLM', BAD_KEY_HINT)];
+    return [
+      check('llm', 'fail', 'Настройки LLM неполные или неверны', envProblems(error).join('\n')),
+    ];
   }
-  const viaProxy = env.LLM_BASE_URL !== undefined;
-  const base = env.LLM_BASE_URL ?? GOOGLE_API_BASE;
+  const customEndpoint = config.baseURL !== undefined;
+  const { url, headers } = modelListRequest(config);
   let res: Response;
   try {
     res = await withTimeout(
-      deps.fetch(`${base}/models?pageSize=1000`, {
+      deps.fetch(url, {
         method: 'GET',
-        headers: { 'x-goog-api-key': env.GOOGLE_GENERATIVE_AI_API_KEY ?? '' },
+        headers,
+        redirect: 'error',
         signal: AbortSignal.timeout(timeoutMs),
       }),
       timeoutMs,
     );
   } catch (error) {
-    return [
-      check(
-        'llm',
-        viaProxy ? 'warn' : 'fail',
-        viaProxy ? 'Прокси LLM недоступен' : 'API Gemini недоступен',
-        errorTag(error),
-      ),
-    ];
+    return [check('llm', customEndpoint ? 'warn' : 'fail', 'API LLM недоступен', errorTag(error))];
   }
 
   // Google answers a malformed key with 400 API_KEY_INVALID, a revoked one with 401/403.
-  if (res.status === 401 || res.status === 403 || (res.status === 400 && !viaProxy)) {
+  if (
+    res.status === 401 ||
+    res.status === 403 ||
+    (res.status === 400 && config.provider === 'google' && !customEndpoint)
+  ) {
     return [check('llm', 'fail', 'Ключ LLM не принят', BAD_KEY_HINT)];
   }
-  if (viaProxy && (res.status === 404 || res.status === 405)) {
+  if (customEndpoint && (res.status === 404 || res.status === 405)) {
     return [
       check(
         'llm',
         'warn',
-        'Не удалось проверить ключ LLM через прокси',
-        'Прокси не отдаёт список моделей; ключ проверится при первой сборке выпуска',
+        'Не удалось получить список моделей LLM',
+        'API не отдаёт список моделей. Ключ проверится при первой сборке выпуска',
       ),
     ];
   }
@@ -332,7 +365,9 @@ async function llmChecks(deps: CheckDeps, timeoutMs: number): Promise<Check[]> {
     ];
   }
   if (!res.ok) {
-    return [check('llm', viaProxy ? 'warn' : 'fail', `LLM API ответил ошибкой HTTP ${res.status}`)];
+    return [
+      check('llm', customEndpoint ? 'warn' : 'fail', `LLM API ответил ошибкой HTTP ${res.status}`),
+    ];
   }
 
   let body: unknown;
@@ -341,27 +376,24 @@ async function llmChecks(deps: CheckDeps, timeoutMs: number): Promise<Check[]> {
   } catch {
     body = null;
   }
-  const available = modelNames(body);
+  const available = modelList(config.provider, body);
+  if (available === undefined) {
+    return [check('llm', 'warn', 'API вернул список моделей LLM в неизвестном формате')];
+  }
   const wanted = [
-    ['LLM_MODEL_FAST', env.LLM_MODEL_FAST],
-    ['LLM_MODEL_SMART', env.LLM_MODEL_SMART],
+    ['LLM_MODEL_FAST', config.models.fast],
+    ['LLM_MODEL_SMART', config.models.smart],
   ] as const;
-  const missing = wanted.filter(([, id]) => !available.has(id));
+  const missing = wanted.filter(([, id]) => !available.ids.has(id));
   if (missing.length === 0) {
-    return [
-      check(
-        'llm',
-        'ok',
-        `Ключ LLM работает, модели ${env.LLM_MODEL_FAST} и ${env.LLM_MODEL_SMART} доступны`,
-      ),
-    ];
+    return [check('llm', 'ok', 'Выбранные модели есть в списке LLM API')];
   }
   return [
     check(
       'llm',
-      viaProxy ? 'warn' : 'fail',
-      `Ключ LLM работает, но модели нет в списке: ${missing.map(([, id]) => id).join(', ')}`,
-      `Проверьте ${missing.map(([key]) => key).join(', ')} (пусто = модель по умолчанию)`,
+      customEndpoint || available.partial ? 'warn' : 'fail',
+      `Модели нет в списке LLM API: ${missing.map(([, id]) => id).join(', ')}`,
+      `Проверьте ${missing.map(([key]) => key).join(', ')}`,
     ),
   ];
 }
@@ -386,8 +418,8 @@ async function scheduleChecks(deps: CheckDeps, timeoutMs: number): Promise<Check
       check(
         'schedule',
         'warn',
-        'Будильник не срабатывает – настройте cron-job.org',
-        `Выпусков по расписанию опаздывает больше чем на 2 часа: ${overdue}. Настройки задания – в блоке cron-job.org (или pnpm selfhost:check --show-cron)`,
+        'Выпуски по расписанию опаздывают',
+        `Выпусков по расписанию опаздывает больше чем на 2 часа: ${overdue}. Проверьте запуски podpiska-tick в Vercel → Schedules или настройки внешнего таймера`,
       ),
     ];
   }
