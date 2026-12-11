@@ -172,7 +172,7 @@ export async function composeIssue(deps: ComposeDeps, input: ComposeInput): Prom
       retryNote =
         error instanceof LeadUnsourcedError
           ? 'у главной новости нет ни одного ref из входа — укажи реальные ref'
-          : 'ответ не соответствовал JSON-схеме — верни полный объект строго по схеме';
+          : 'предыдущий ответ не разобрался как JSON — верни короче: только lead, до 2 sections и до 4 briefs, тексты до 2 предложений, остальные слоты null или [], строго по схеме и только JSON без пояснений';
     }
   }
 

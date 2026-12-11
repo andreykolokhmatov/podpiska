@@ -118,6 +118,16 @@ describe('composeIssue', () => {
     expect(JSON.stringify(model.doGenerateCalls[1]?.prompt)).toContain('Предыдущая попытка');
   });
 
+  it('asks for a shorter issue on a format retry', async () => {
+    const { digests, issues } = seedStores();
+    const { stage, model } = mockStage('smart', (_prompt, call) =>
+      call === 1 ? ' ' : JSON.stringify(validDraft()),
+    );
+    await composeIssue({ digests, issues, smart: stage }, input);
+    expect(model.doGenerateCalls).toHaveLength(2);
+    expect(JSON.stringify(model.doGenerateCalls[1]?.prompt)).toContain('верни короче');
+  });
+
   it('retries when the lead cites only unknown refs, then gives up', async () => {
     const { digests, issues } = seedStores();
     const bad = validDraft();

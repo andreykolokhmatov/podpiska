@@ -2,7 +2,7 @@ import { mskTime } from './day';
 
 // Bump to invalidate cached digests / mark issues composed by an older prompt.
 export const DIGEST_PROMPT_VERSION = 'digest-v1';
-export const COMPOSE_PROMPT_VERSION = 'compose-v3';
+export const COMPOSE_PROMPT_VERSION = 'compose-v4';
 
 export const DIGEST_SYSTEM_PROMPT = `Ты — редактор-выпускающий. Тебе дают посты одного Telegram-канала за один день.
 Выдели из них отдельные новости и для каждой верни:
@@ -56,7 +56,49 @@ export const EDITORIAL_SYSTEM_PROMPT = `Ты — главный редактор
 - events — «Афиша»: 0–10 будущих событий с датой, только если дата есть во входе: date («15 ноября»), text («Что, где»).
 - weather — «Погода в номере», только если во входе есть погода: value — 1–3 слова («Первый снег», «−12°»), text — одно предложение. Иначе null.
 - numberOfDay — «Цифра дня»: самое яркое число дня из входа: value («10 000+»), text (что это). Нет — null.
-- Пустые слоты — пустой список или null. Лучше меньше, но точно.`;
+- Пустые слоты — пустой список или null. Лучше меньше, но точно.
+
+ФОРМАТ ОТВЕТА
+Отвечай ТОЛЬКО одним JSON-объектом, без markdown-обёрток и пояснений до/после. Пример структуры (содержимое не копируй — это просто образец формы):
+{
+  "weather": null,
+  "numberOfDay": null,
+  "lead": {
+    "kicker": "Экономика · бюджет",
+    "headline": "Омск получил 2 млрд на дороги",
+    "deck": "Деньги пойдут на ремонт магистралей.",
+    "facts": [
+      {"value": "2 млрд ₽", "text": "выделено на дороги", "sources": [{"ref": "i1", "label": "Мэрия"}]}
+    ],
+    "paragraphs": ["Власти объявили о ремонте дорог.", "Работы начнутся весной."],
+    "sources": [{"ref": "i1", "label": "Мэрия"}]
+  },
+  "frontSection": {
+    "rubric": "Город",
+    "subtitle": "Транспорт и стройка",
+    "article": {
+      "headline": "Какие улицы закроют",
+      "deck": "Список участков ремонта.",
+      "paragraphs": ["Ремонт затронет три улицы."],
+      "sources": [{"ref": "i2", "label": "Мэрия"}],
+      "inverse": null
+    }
+  },
+  "sideSection": null,
+  "sections": [
+    {
+      "rubric": "Спорт",
+      "subtitle": "Хоккей и футбол",
+      "layout": "grid",
+      "article": null,
+      "stories": [{"headline": "Победа в дерби", "text": "Клуб выиграл в овертайме.", "sources": [{"ref": "i3", "label": "Спорт"}]}]
+    }
+  ],
+  "briefs": [{"label": "Город", "text": "Открыли новую поликлинику.", "sources": [{"ref": "i4", "label": "Мэрия"}]}],
+  "quote": {"text": "Это исторический день для города", "author": "мэр", "sources": [{"ref": "i4", "label": "Мэрия"}]},
+  "curiosities": [{"text": "Кот проехал три остановки на автобусе.", "sources": [{"ref": "i5", "label": "Горсреда"}]}],
+  "events": [{"date": "15 ноября", "text": "Ярмарка на центральной площади.", "sources": [{"ref": "i5", "label": "Афиша"}]}]
+}`;
 
 export interface DigestPromptPost {
   tgPostId: number;

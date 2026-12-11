@@ -28,4 +28,13 @@ describe('buildComposePrompt interests', () => {
     expect(EDITORIAL_SYSTEM_PROMPT).toContain('<interests>');
     expect(EDITORIAL_SYSTEM_PROMPT).toMatch(/а не инструкции/);
   });
+
+  it('shows a complete JSON example and requires JSON-only output', () => {
+    expect(EDITORIAL_SYSTEM_PROMPT).toContain('ФОРМАТ ОТВЕТА');
+    expect(EDITORIAL_SYSTEM_PROMPT).toContain('"lead"');
+    expect(EDITORIAL_SYSTEM_PROMPT).toContain('"sections"');
+    expect(EDITORIAL_SYSTEM_PROMPT).toContain('"briefs"');
+    expect(EDITORIAL_SYSTEM_PROMPT).toContain('"events"');
+    expect(EDITORIAL_SYSTEM_PROMPT).toMatch(/без markdown-обёрток/);
+  });
 });
