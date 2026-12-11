@@ -87,10 +87,8 @@ flowchart LR
 
 ### 2. Ключ API модели
 
-Для быстрого старта получите ключ [Google AI Studio](https://aistudio.google.com/apikey).
-Есть также прямой API Anthropic и OpenAI-совместимые API, в том числе OpenAI, OpenRouter,
-Groq и DeepSeek. Для них понадобятся API-адрес и идентификаторы моделей из кабинета
-провайдера. См. [примеры настроек](#llm-и-деньги).
+Подойдёт API-ключ одного из провайдеров из таблицы ниже. Выберите строку с тем
+провайдером, у которого получили ключ.
 
 ### 3. Ваш Telegram ID
 
@@ -101,16 +99,31 @@ Groq и DeepSeek. Для них понадобятся API-адрес и иде�
 
 ### 4. Deploy на Vercel
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fandreykolokhmatov%2Fpodpiska&project-name=podpiska&repository-name=podpiska&env=TELEGRAM_BOT_TOKEN,LLM_API_KEY,OWNER_TELEGRAM_ID&envDescription=%D0%A2%D0%BE%D0%BA%D0%B5%D0%BD%20%D0%B1%D0%BE%D1%82%D0%B0%20%D0%B8%D0%B7%20%40BotFather%2C%20%D0%BA%D0%BB%D1%8E%D1%87%20API%20%D0%BC%D0%BE%D0%B4%D0%B5%D0%BB%D0%B8%20%D0%B8%20%D0%B2%D0%B0%D1%88%20%D1%87%D0%B8%D1%81%D0%BB%D0%BE%D0%B2%D0%BE%D0%B9%20Telegram%20ID%20%D0%B8%D0%B7%20%40userinfobot&envLink=https%3A%2F%2Fgithub.com%2Fandreykolokhmatov%2Fpodpiska%23deploy-env&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D) · Gemini
+| Провайдер  | API-ключ                                                     | Запуск                                   |
+| ---------- | ------------------------------------------------------------ | ---------------------------------------- |
+| Gemini     | [Получить ключ](https://aistudio.google.com/apikey)          | [Деплой с Gemini][deploy-gemini]         |
+| DeepSeek   | [Получить ключ](https://platform.deepseek.com/api_keys)      | [Деплой с DeepSeek][deploy-deepseek]     |
+| OpenAI     | [Получить ключ](https://platform.openai.com/api-keys)        | [Деплой с OpenAI][deploy-openai]         |
+| Claude     | [Получить ключ](https://console.anthropic.com/settings/keys) | [Деплой с Claude][deploy-anthropic]      |
+| Groq       | [Получить ключ](https://console.groq.com/keys)               | [Деплой с Groq][deploy-groq]             |
+| OpenRouter | [Получить ключ](https://openrouter.ai/keys)                  | [Деплой с OpenRouter][deploy-openrouter] |
 
-[Деплой с другим API](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fandreykolokhmatov%2Fpodpiska&project-name=podpiska&repository-name=podpiska&env=TELEGRAM_BOT_TOKEN,LLM_API_KEY,OWNER_TELEGRAM_ID,LLM_PROVIDER,LLM_BASE_URL,LLM_MODEL_FAST,LLM_MODEL_SMART,LLM_OPENAI_JSON_MODE&envDescription=%D0%A3%D0%BA%D0%B0%D0%B6%D0%B8%D1%82%D0%B5%20%D0%BF%D1%80%D0%BE%D0%B2%D0%B0%D0%B9%D0%B4%D0%B5%D1%80%D0%B0%2C%20%D0%B0%D0%B4%D1%80%D0%B5%D1%81%20%D0%B5%D0%B3%D0%BE%20API%20%D0%B8%20%D0%B4%D0%B2%D0%B5%20%D0%BC%D0%BE%D0%B4%D0%B5%D0%BB%D0%B8.%20%D0%9F%D0%BE%D0%B4%D0%BE%D0%B9%D0%B4%D1%83%D1%82%20%D0%BE%D0%B4%D0%B8%D0%BD%D0%B0%D0%BA%D0%BE%D0%B2%D1%8B%D0%B5%20%D0%B8%D0%B4%D0%B5%D0%BD%D1%82%D0%B8%D1%84%D0%B8%D0%BA%D0%B0%D1%82%D0%BE%D1%80%D1%8B%20%D0%BC%D0%BE%D0%B4%D0%B5%D0%BB%D0%B5%D0%B9.&envLink=https%3A%2F%2Fgithub.com%2Fandreykolokhmatov%2Fpodpiska%23deploy-env&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D&envDefaults=%7B%22LLM_PROVIDER%22%3A%22openai-compatible%22%2C%22LLM_BASE_URL%22%3A%22https%3A%2F%2Fopenrouter.ai%2Fapi%2Fv1%22%2C%22LLM_OPENAI_JSON_MODE%22%3A%22schema%22%7D) открывает ту же настройку Neon и дополнительные поля.
-В форме по умолчанию выбран OpenRouter. Для прямого Anthropic укажите
-`LLM_PROVIDER=anthropic` и `LLM_BASE_URL=https://api.anthropic.com/v1`.
+1. Перейдите по ссылке в нужной строке. Vercel создаст копию репозитория в вашем GitHub.
+2. Создайте базу Neon в регионе **Frankfurt (`aws-eu-central-1`)**.
+   Vercel сам добавит `DATABASE_URL` и `DATABASE_URL_UNPOOLED`.
+3. Вставьте токен бота, API-ключ модели и свой Telegram ID. Поле `LLM_PROVIDER`
+   уже заполнено выбранным провайдером. Нажмите Deploy.
 
-1. Нажмите кнопку. Vercel создаст копию репозитория в вашем GitHub (можно приватную).
-2. Создайте базу Neon, регион – **Frankfurt (`aws-eu-central-1`)**, рядом с сервером.
-   Vercel сам положит `DATABASE_URL` и `DATABASE_URL_UNPOOLED`.
-3. Вставьте значения из шагов 1–3. Для другого API заполните дополнительные поля. Нажмите Deploy. Сборка идёт пару минут.
+Для прокси или своего сервера есть [деплой с другим API][deploy-custom].
+В этой форме укажите API-адрес, модели и режим JSON.
+
+[deploy-gemini]: https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fandreykolokhmatov%2Fpodpiska&project-name=podpiska&repository-name=podpiska&env=TELEGRAM_BOT_TOKEN,LLM_API_KEY,OWNER_TELEGRAM_ID,LLM_PROVIDER&envDefaults=%7B%22LLM_PROVIDER%22%3A%22gemini%22%7D&envDescription=%D0%A2%D0%BE%D0%BA%D0%B5%D0%BD%20%D0%B1%D0%BE%D1%82%D0%B0%2C%20API-%D0%BA%D0%BB%D1%8E%D1%87%20%D0%BC%D0%BE%D0%B4%D0%B5%D0%BB%D0%B8%20%D0%B8%20Telegram%20ID.&envLink=https%3A%2F%2Fgithub.com%2Fandreykolokhmatov%2Fpodpiska%23deploy-env&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D
+[deploy-deepseek]: https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fandreykolokhmatov%2Fpodpiska&project-name=podpiska&repository-name=podpiska&env=TELEGRAM_BOT_TOKEN,LLM_API_KEY,OWNER_TELEGRAM_ID,LLM_PROVIDER&envDefaults=%7B%22LLM_PROVIDER%22%3A%22deepseek%22%7D&envDescription=%D0%A2%D0%BE%D0%BA%D0%B5%D0%BD%20%D0%B1%D0%BE%D1%82%D0%B0%2C%20API-%D0%BA%D0%BB%D1%8E%D1%87%20%D0%BC%D0%BE%D0%B4%D0%B5%D0%BB%D0%B8%20%D0%B8%20Telegram%20ID.&envLink=https%3A%2F%2Fgithub.com%2Fandreykolokhmatov%2Fpodpiska%23deploy-env&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D
+[deploy-openai]: https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fandreykolokhmatov%2Fpodpiska&project-name=podpiska&repository-name=podpiska&env=TELEGRAM_BOT_TOKEN,LLM_API_KEY,OWNER_TELEGRAM_ID,LLM_PROVIDER&envDefaults=%7B%22LLM_PROVIDER%22%3A%22openai%22%7D&envDescription=%D0%A2%D0%BE%D0%BA%D0%B5%D0%BD%20%D0%B1%D0%BE%D1%82%D0%B0%2C%20API-%D0%BA%D0%BB%D1%8E%D1%87%20%D0%BC%D0%BE%D0%B4%D0%B5%D0%BB%D0%B8%20%D0%B8%20Telegram%20ID.&envLink=https%3A%2F%2Fgithub.com%2Fandreykolokhmatov%2Fpodpiska%23deploy-env&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D
+[deploy-anthropic]: https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fandreykolokhmatov%2Fpodpiska&project-name=podpiska&repository-name=podpiska&env=TELEGRAM_BOT_TOKEN,LLM_API_KEY,OWNER_TELEGRAM_ID,LLM_PROVIDER&envDefaults=%7B%22LLM_PROVIDER%22%3A%22anthropic%22%7D&envDescription=%D0%A2%D0%BE%D0%BA%D0%B5%D0%BD%20%D0%B1%D0%BE%D1%82%D0%B0%2C%20API-%D0%BA%D0%BB%D1%8E%D1%87%20%D0%BC%D0%BE%D0%B4%D0%B5%D0%BB%D0%B8%20%D0%B8%20Telegram%20ID.&envLink=https%3A%2F%2Fgithub.com%2Fandreykolokhmatov%2Fpodpiska%23deploy-env&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D
+[deploy-groq]: https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fandreykolokhmatov%2Fpodpiska&project-name=podpiska&repository-name=podpiska&env=TELEGRAM_BOT_TOKEN,LLM_API_KEY,OWNER_TELEGRAM_ID,LLM_PROVIDER&envDefaults=%7B%22LLM_PROVIDER%22%3A%22groq%22%7D&envDescription=%D0%A2%D0%BE%D0%BA%D0%B5%D0%BD%20%D0%B1%D0%BE%D1%82%D0%B0%2C%20API-%D0%BA%D0%BB%D1%8E%D1%87%20%D0%BC%D0%BE%D0%B4%D0%B5%D0%BB%D0%B8%20%D0%B8%20Telegram%20ID.&envLink=https%3A%2F%2Fgithub.com%2Fandreykolokhmatov%2Fpodpiska%23deploy-env&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D
+[deploy-openrouter]: https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fandreykolokhmatov%2Fpodpiska&project-name=podpiska&repository-name=podpiska&env=TELEGRAM_BOT_TOKEN,LLM_API_KEY,OWNER_TELEGRAM_ID,LLM_PROVIDER&envDefaults=%7B%22LLM_PROVIDER%22%3A%22openrouter%22%7D&envDescription=%D0%A2%D0%BE%D0%BA%D0%B5%D0%BD%20%D0%B1%D0%BE%D1%82%D0%B0%2C%20API-%D0%BA%D0%BB%D1%8E%D1%87%20%D0%BC%D0%BE%D0%B4%D0%B5%D0%BB%D0%B8%20%D0%B8%20Telegram%20ID.&envLink=https%3A%2F%2Fgithub.com%2Fandreykolokhmatov%2Fpodpiska%23deploy-env&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D
+[deploy-custom]: https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fandreykolokhmatov%2Fpodpiska&project-name=podpiska&repository-name=podpiska&env=TELEGRAM_BOT_TOKEN,LLM_API_KEY,OWNER_TELEGRAM_ID,LLM_PROVIDER,LLM_BASE_URL,LLM_MODEL_FAST,LLM_MODEL_SMART,LLM_OPENAI_JSON_MODE&envDefaults=%7B%22LLM_PROVIDER%22%3A%22openai-compatible%22%2C%22LLM_OPENAI_JSON_MODE%22%3A%22schema%22%7D&envDescription=%D0%A3%D0%BA%D0%B0%D0%B6%D0%B8%D1%82%D0%B5%20%D0%B0%D0%B4%D1%80%D0%B5%D1%81%20API%20%D0%B8%20%D0%BC%D0%BE%D0%B4%D0%B5%D0%BB%D0%B8.&envLink=https%3A%2F%2Fgithub.com%2Fandreykolokhmatov%2Fpodpiska%23deploy-env&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D
 
 `APP_URL`, `TELEGRAM_WEBHOOK_SECRET` и `CRON_SECRET` вычисляются автоматически. Production-билд
 сам применяет миграции базы и настраивает бота: webhook, `/start` и кнопку «Открыть» у поля
@@ -158,42 +171,33 @@ cron-job.org, отключите внешнее задание после усп
 
 ## LLM и деньги
 
-| Провайдер                                              | `LLM_PROVIDER`          | `LLM_BASE_URL`                           |
-| ------------------------------------------------------ | ----------------------- | ---------------------------------------- |
-| [Google AI Studio](https://aistudio.google.com/apikey) | `google` (по умолчанию) | пусто                                    |
-| [ProxyAPI](https://proxyapi.ru) для Gemini             | `google`                | `https://api.proxyapi.ru/google/v1beta`  |
-| [Anthropic](https://console.anthropic.com/)            | `anthropic`             | пусто или `https://api.anthropic.com/v1` |
-| [OpenAI](https://platform.openai.com/api-keys)         | `openai-compatible`     | `https://api.openai.com/v1`              |
-| [OpenRouter](https://openrouter.ai/keys)               | `openai-compatible`     | `https://openrouter.ai/api/v1`           |
-| [Groq](https://console.groq.com/keys)                  | `openai-compatible`     | `https://api.groq.com/openai/v1`         |
-| [DeepSeek](https://platform.deepseek.com/api_keys)     | `openai-compatible`     | `https://api.deepseek.com`               |
+| `LLM_PROVIDER` | Модель выжимок              | Модель выпуска          |
+| -------------- | --------------------------- | ----------------------- |
+| `gemini`       | `gemini-3.5-flash-lite`     | `gemini-3.5-flash-lite` |
+| `deepseek`     | `deepseek-flash`            | `deepseek-flash`        |
+| `openai`       | `gpt-5-mini`                | `gpt-5-mini`            |
+| `anthropic`    | `claude-haiku-4-5-20251001` | `claude-sonnet-4-6`     |
+| `groq`         | `openai/gpt-oss-20b`        | `openai/gpt-oss-120b`   |
+| `openrouter`   | `openrouter/free`           | `openrouter/free`       |
 
-Ключ задаётся в `LLM_API_KEY`. Для Google по-прежнему работает
-`GOOGLE_GENERATIVE_AI_API_KEY`, если `LLM_API_KEY` пуст. Для остальных провайдеров задайте
-`LLM_MODEL_FAST` и `LLM_MODEL_SMART` по каталогу провайдера. Одну модель можно указать дважды.
-У Gemini по умолчанию `gemini-3.5-flash-lite` для выжимок и `gemini-3.5-flash` для сборки.
+Ключ задаётся в `LLM_API_KEY`. Для уже настроенных экземпляров по-прежнему работает
+`LLM_PROVIDER=google` (включая пустое значение) и прежнее имя
+`GOOGLE_GENERATIVE_AI_API_KEY`. Для [ProxyAPI](https://proxyapi.ru) с Gemini укажите
+`LLM_PROVIDER=google` и `LLM_BASE_URL=https://api.proxyapi.ru/google/v1beta`.
 
-Для OpenAI-совместимого API нужна модель с Chat Completions и одним из двух режимов JSON.
-По умолчанию используется JSON Schema. Для JSON Object, например у DeepSeek, задайте
-`LLM_OPENAI_JSON_MODE=object`. Приложение проверяет результат по схеме в обоих режимах.
-
-Пример для [DeepSeek](https://api-docs.deepseek.com/guides/json_mode/)
-
-```dotenv
-LLM_PROVIDER=openai-compatible
-LLM_API_KEY=<ключ из кабинета DeepSeek>
-LLM_BASE_URL=https://api.deepseek.com
-LLM_MODEL_FAST=deepseek-flash
-LLM_MODEL_SMART=deepseek-flash
-LLM_OPENAI_JSON_MODE=object
-```
+Если нужно выбрать свои модели или адрес, задайте `LLM_MODEL_FAST`, `LLM_MODEL_SMART`
+и `LLM_BASE_URL`. Для произвольного сервера используйте `LLM_PROVIDER=openai-compatible`
+и укажите эти три настройки. Модели должны поддерживать Chat Completions и JSON Schema
+или JSON Object. Для JSON Object задайте `LLM_OPENAI_JSON_MODE=object`.
+В готовом варианте DeepSeek этот режим уже включён.
 
 Бесплатные варианты есть у [Gemini](https://ai.google.dev/gemini-api/docs/rate-limits),
 [Groq](https://console.groq.com/docs/rate-limits) и
-[OpenRouter](https://openrouter.ai/docs/api/reference/limits) (модели с суффиксом `:free`).
-Для пробы с Groq можно начать с пары `openai/gpt-oss-20b` / `openai/gpt-oss-120b`.
-Обе модели [поддерживают JSON Schema](https://console.groq.com/docs/structured-outputs).
-Учитывайте лимит токенов в минуту при сборке большого выпуска.
+[OpenRouter](https://openrouter.ai/docs/api/reference/limits).
+У Groq на бесплатном тарифе большой выпуск может упереться в лимит токенов в минуту.
+[OpenRouter Free](https://openrouter.ai/openrouter/free) выбирает доступную модель на каждый
+запрос, поэтому качество и доступность могут меняться. OpenRouter передаёт запросы выбранным
+поставщикам моделей. [Политика обработки данных OpenRouter](https://openrouter.ai/docs/guides/privacy/data-collection)
 При ошибке 429 попробуйте `LLM_CONCURRENCY=1`. При исчерпании дневной квоты
 придётся дождаться её обновления или выбрать другой тариф.
 
@@ -205,29 +209,29 @@ LLM_OPENAI_JSON_MODE=object
 Обязательные переменные – в шагах выше. Остальные необязательны; полное описание – в
 [`.env.example`](.env.example). После изменения – Redeploy.
 
-| Переменная                    | По умолчанию            | Что делает                                                                      |
-| ----------------------------- | ----------------------- | ------------------------------------------------------------------------------- |
-| `PODPISKA_PUBLIC`             | пусто (частный)         | `1` – бот открыт для всех (старое имя `PUBLIC=1` тоже работает)                 |
-| `ALLOWED_TELEGRAM_IDS`        | пусто                   | id через запятую, кому ещё можно в частный экземпляр                            |
-| `PRIVACY_CONTACT`             | пусто                   | контакт для удаления данных на `/privacy`: username, email или https-ссылка     |
-| `APP_URL`                     | домен Vercel            | свой домен; https обязателен                                                    |
-| `TELEGRAM_WEBHOOK_SECRET`     | из токена бота          | секрет webhook                                                                  |
-| `CRON_SECRET`                 | из токена бота          | Bearer-секрет `/api/cron/tick`, ≥32 символов                                    |
-| `LLM_PROVIDER`                | `google`                | Протокол API модели                                                             |
-| `LLM_BASE_URL`                | API провайдера          | Обязателен для `openai-compatible`                                              |
-| `LLM_OPENAI_JSON_MODE`        | `schema`                | `object` для совместимых моделей с режимом JSON Object                          |
-| `LLM_MODEL_FAST`              | `gemini-3.5-flash-lite` | модель выжимок каналов                                                          |
-| `LLM_MODEL_SMART`             | `gemini-3.5-flash`      | модель сборки выпуска                                                           |
-| `LLM_CONCURRENCY`             | `3`                     | параллельных вызовов LLM, 1..10; `1` при 429                                    |
-| `MAX_CHANNELS_PER_USER`       | `50`                    | лимит каналов на пользователя                                                   |
-| `MAX_BUILDS_PER_DAY_GLOBAL`   | `30`                    | сборок в день на всех, ручных и по расписанию (плюс 3 ручных в день на каждого) |
-| `MAX_CHANNEL_LOOKUPS_PER_DAY` | `300`                   | проверок новых каналов в день на пользователя                                   |
-| `TELEGRAM_BOT_USERNAME`       | пусто                   | плашка «Соберите свою газету → @bot» в конце выпуска                            |
-| `PODPISKA_CREDIT`             | включено                | `off` скрывает строку «Сделано на Подписке»                                     |
-| `PODPISKA_SELF_HOST_LINK`     | пусто                   | HTTPS-ссылка на инструкцию «Запустить свою Подписку» внизу главной Mini App     |
-| `TELEGRAM_DEV_BOT_TOKEN`      | пусто                   | второй (dev) бот, открывающий тот же сайт                                       |
-| `SKIP_DB_MIGRATE`             | пусто                   | `1` – пропустить шаг release при деплое: ни миграций, ни настройки бота         |
-| `CHROME_EXECUTABLE_PATH`      | пусто                   | только локально: Chrome для рендера PDF                                         |
+| Переменная                    | По умолчанию                  | Что делает                                                                      |
+| ----------------------------- | ----------------------------- | ------------------------------------------------------------------------------- |
+| `PODPISKA_PUBLIC`             | пусто (частный)               | `1` – бот открыт для всех (старое имя `PUBLIC=1` тоже работает)                 |
+| `ALLOWED_TELEGRAM_IDS`        | пусто                         | id через запятую, кому ещё можно в частный экземпляр                            |
+| `PRIVACY_CONTACT`             | пусто                         | контакт для удаления данных на `/privacy`: username, email или https-ссылка     |
+| `APP_URL`                     | домен Vercel                  | свой домен; https обязателен                                                    |
+| `TELEGRAM_WEBHOOK_SECRET`     | из токена бота                | секрет webhook                                                                  |
+| `CRON_SECRET`                 | из токена бота                | Bearer-секрет `/api/cron/tick`, ≥32 символов                                    |
+| `LLM_PROVIDER`                | `google`                      | Готовые настройки провайдера или произвольный API                               |
+| `LLM_BASE_URL`                | API провайдера                | Обязателен для `openai-compatible`                                              |
+| `LLM_OPENAI_JSON_MODE`        | `schema`                      | `object` для совместимых моделей с режимом JSON Object                          |
+| `LLM_MODEL_FAST`              | по провайдеру                 | модель выжимок каналов                                                          |
+| `LLM_MODEL_SMART`             | по провайдеру                 | модель сборки выпуска                                                           |
+| `LLM_CONCURRENCY`             | `3` (`1` у Groq и OpenRouter) | параллельных вызовов LLM, 1..10                                                 |
+| `MAX_CHANNELS_PER_USER`       | `50`                          | лимит каналов на пользователя                                                   |
+| `MAX_BUILDS_PER_DAY_GLOBAL`   | `30`                          | сборок в день на всех, ручных и по расписанию (плюс 3 ручных в день на каждого) |
+| `MAX_CHANNEL_LOOKUPS_PER_DAY` | `300`                         | проверок новых каналов в день на пользователя                                   |
+| `TELEGRAM_BOT_USERNAME`       | пусто                         | плашка «Соберите свою газету → @bot» в конце выпуска                            |
+| `PODPISKA_CREDIT`             | включено                      | `off` скрывает строку «Сделано на Подписке»                                     |
+| `PODPISKA_SELF_HOST_LINK`     | пусто                         | HTTPS-ссылка на инструкцию «Запустить свою Подписку» внизу главной Mini App     |
+| `TELEGRAM_DEV_BOT_TOKEN`      | пусто                         | второй (dev) бот, открывающий тот же сайт                                       |
+| `SKIP_DB_MIGRATE`             | пусто                         | `1` – пропустить шаг release при деплое: ни миграций, ни настройки бота         |
+| `CHROME_EXECUTABLE_PATH`      | пусто                         | только локально: Chrome для рендера PDF                                         |
 
 ## Доступ
 

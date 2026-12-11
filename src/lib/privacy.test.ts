@@ -53,6 +53,25 @@ describe('getPrivacyInfo', () => {
     ).toEqual({ kind: 'external', host: 'llm.example' });
   });
 
+  it.each([
+    ['deepseek', 'api.deepseek.com'],
+    ['openai', 'api.openai.com'],
+    ['groq', 'api.groq.com'],
+    ['openrouter', 'openrouter.ai'],
+  ])('names the default recipient for %s', (preset, host) => {
+    expect(getPrivacyInfo({ LLM_PROVIDER: preset }).llm).toEqual({ kind: 'external', host });
+  });
+
+  it('discloses a Gemini preset and the specified proxy for an overridden endpoint', () => {
+    expect(getPrivacyInfo({ LLM_PROVIDER: 'gemini' }).llm).toEqual({ kind: 'direct' });
+    expect(
+      getPrivacyInfo({ LLM_PROVIDER: 'gemini', LLM_BASE_URL: 'https://llm.example/v1' }).llm,
+    ).toEqual({
+      kind: 'proxy',
+      host: 'llm.example',
+    });
+  });
+
   it('reports an invalid base URL as an unknown proxy', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     expect(getPrivacyInfo({ LLM_BASE_URL: 'ftp://x.example' }).llm).toEqual({

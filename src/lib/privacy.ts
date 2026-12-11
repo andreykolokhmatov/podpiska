@@ -1,4 +1,9 @@
-import { parsePrivacyContact, type EnvSource, type PrivacyContact } from './env';
+import {
+  parsePrivacyContact,
+  resolveLlmProviderPreset,
+  type EnvSource,
+  type PrivacyContact,
+} from './env';
 
 export type { PrivacyContact };
 
@@ -27,8 +32,9 @@ export function getPrivacyInfo(source: EnvSource = process.env): PrivacyInfo {
     if (contact === null) console.error('[privacy] PRIVACY_CONTACT is invalid; contact hidden');
   }
 
-  const provider = source.LLM_PROVIDER?.trim() || 'google';
-  const rawBase = source.LLM_BASE_URL?.trim();
+  const llmSource = resolveLlmProviderPreset(source);
+  const provider = llmSource.LLM_PROVIDER?.trim() || 'google';
+  const rawBase = llmSource.LLM_BASE_URL?.trim();
   let host: string | null = null;
   if (rawBase) {
     try {

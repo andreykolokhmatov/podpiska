@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { llmBaseURL, llmConfigFromEnv } from '@/llm/config';
 import { DAILY_CHANNEL_LOOKUPS } from '@/miniapp/contract';
 
 import { createHmac } from 'node:crypto';
@@ -154,6 +155,116 @@ describe('getLlmEnv', () => {
     const env = parseEnv({ ...without('GOOGLE_GENERATIVE_AI_API_KEY'), LLM_API_KEY: 'test-key' });
     expect(env.LLM_PROVIDER).toBe('google');
     expect(env.LLM_API_KEY).toBe('test-key');
+  });
+
+  it.each([
+    [
+      'gemini',
+      'google',
+      'https://generativelanguage.googleapis.com/v1beta',
+      'gemini-3.5-flash-lite',
+      'gemini-3.5-flash-lite',
+      3,
+      undefined,
+    ],
+    [
+      'deepseek',
+      'openai-compatible',
+      'https://api.deepseek.com',
+      'deepseek-flash',
+      'deepseek-flash',
+      3,
+      'object',
+    ],
+    [
+      'openai',
+      'openai-compatible',
+      'https://api.openai.com/v1',
+      'gpt-5-mini',
+      'gpt-5-mini',
+      3,
+      'schema',
+    ],
+    [
+      'anthropic',
+      'anthropic',
+      'https://api.anthropic.com/v1',
+      'claude-haiku-4-5-20251001',
+      'claude-sonnet-4-6',
+      3,
+      undefined,
+    ],
+    [
+      'groq',
+      'openai-compatible',
+      'https://api.groq.com/openai/v1',
+      'openai/gpt-oss-20b',
+      'openai/gpt-oss-120b',
+      1,
+      'schema',
+    ],
+    [
+      'openrouter',
+      'openai-compatible',
+      'https://openrouter.ai/api/v1',
+      'openrouter/free',
+      'openrouter/free',
+      1,
+      'schema',
+    ],
+  ])(
+    'configures a production deploy for %s with only the key and preset',
+    (preset, provider, url, fast, smart, concurrency, jsonMode) => {
+      const source = { LLM_PROVIDER: preset, LLM_API_KEY: 'test-key' };
+      const env = parseEnv({
+        ...source,
+        DATABASE_URL: validSource.DATABASE_URL,
+        TELEGRAM_BOT_TOKEN: validSource.TELEGRAM_BOT_TOKEN,
+        OWNER_TELEGRAM_ID: validSource.OWNER_TELEGRAM_ID,
+        VERCEL_PROJECT_PRODUCTION_URL: 'podpiska.example.com',
+      });
+      const config = llmConfigFromEnv(env);
+      expect(config).toEqual(llmConfigFromEnv(getLlmEnv(source)));
+      expect(config).toMatchObject({
+        provider,
+        apiKey: 'test-key',
+        models: { fast, smart },
+        concurrency,
+      });
+      expect(llmBaseURL(config)).toBe(url);
+      expect(config.provider === 'openai-compatible' ? config.jsonMode : undefined).toBe(jsonMode);
+    },
+  );
+
+  it('applies preset defaults only for unset settings', () => {
+    const env = getLlmEnv({
+      LLM_PROVIDER: 'deepseek',
+      LLM_API_KEY: 'test-key',
+      LLM_BASE_URL: 'https://llm.example/v1/',
+      LLM_MODEL_FAST: '',
+      LLM_MODEL_SMART: 'smart-override',
+      LLM_OPENAI_JSON_MODE: 'schema',
+      LLM_CONCURRENCY: '2',
+    });
+    expect(env).toMatchObject({
+      LLM_PROVIDER: 'openai-compatible',
+      LLM_BASE_URL: 'https://llm.example/v1',
+      LLM_MODEL_FAST: 'deepseek-flash',
+      LLM_MODEL_SMART: 'smart-override',
+      LLM_OPENAI_JSON_MODE: 'schema',
+      LLM_CONCURRENCY: 2,
+    });
+  });
+
+  it('rejects unknown presets and still validates explicit overrides', () => {
+    expect(
+      errorOf(() => getLlmEnv({ LLM_PROVIDER: 'unknown', LLM_API_KEY: 'test-key' })).message,
+    ).toContain('LLM_PROVIDER');
+    expect(
+      errorOf(() =>
+        getLlmEnv({ LLM_PROVIDER: 'deepseek', LLM_API_KEY: 'test-key', LLM_BASE_URL: 'not a URL' }),
+      ).message,
+    ).toContain('LLM_BASE_URL');
   });
 
   it('reports all required settings for a compatible API without using a Google key', () => {

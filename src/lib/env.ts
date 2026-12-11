@@ -40,6 +40,64 @@ const databaseUrlUnpooled = z.preprocess(
 
 const llmProviders = ['google', 'anthropic', 'openai-compatible'] as const;
 
+const llmProviderPresets = new Map<string, EnvSource>([
+  [
+    'gemini',
+    {
+      LLM_PROVIDER: 'google',
+      LLM_MODEL_SMART: 'gemini-3.5-flash-lite',
+    },
+  ],
+  [
+    'anthropic',
+    {
+      LLM_MODEL_FAST: 'claude-haiku-4-5-20251001',
+      LLM_MODEL_SMART: 'claude-sonnet-4-6',
+    },
+  ],
+  [
+    'deepseek',
+    {
+      LLM_PROVIDER: 'openai-compatible',
+      LLM_BASE_URL: 'https://api.deepseek.com',
+      LLM_MODEL_FAST: 'deepseek-flash',
+      LLM_MODEL_SMART: 'deepseek-flash',
+      LLM_OPENAI_JSON_MODE: 'object',
+    },
+  ],
+  [
+    'openai',
+    {
+      LLM_PROVIDER: 'openai-compatible',
+      LLM_BASE_URL: 'https://api.openai.com/v1',
+      LLM_MODEL_FAST: 'gpt-5-mini',
+      LLM_MODEL_SMART: 'gpt-5-mini',
+    },
+  ],
+  [
+    'groq',
+    {
+      LLM_PROVIDER: 'openai-compatible',
+      LLM_BASE_URL: 'https://api.groq.com/openai/v1',
+      LLM_MODEL_FAST: 'openai/gpt-oss-20b',
+      LLM_MODEL_SMART: 'openai/gpt-oss-120b',
+      LLM_CONCURRENCY: '1',
+    },
+  ],
+  [
+    'openrouter',
+    {
+      LLM_PROVIDER: 'openai-compatible',
+      LLM_BASE_URL: 'https://openrouter.ai/api/v1',
+      LLM_MODEL_FAST: 'openrouter/free',
+      LLM_MODEL_SMART: 'openrouter/free',
+      LLM_CONCURRENCY: '1',
+    },
+  ],
+]);
+
+const llmProviderNames = new Set([...llmProviders, ...llmProviderPresets.keys()]);
+
 const boundedInt = (min: number, max: number, fallback: number) => {
   const message = `must be an integer ${min}..${max}`;
   return z.preprocess(
@@ -80,7 +138,9 @@ const flag = (fallback: boolean) =>
 const llmShape = {
   LLM_PROVIDER: z.preprocess(
     emptyToUndefined,
-    z.enum(llmProviders, { error: `must be one of: ${llmProviders.join(', ')}` }).default('google'),
+    z
+      .enum(llmProviders, { error: `must be one of: ${[...llmProviderNames].join(', ')}` })
+      .default('google'),
   ),
   LLM_MODEL_FAST: optionalString(),
   LLM_MODEL_SMART: optionalString(),
@@ -152,6 +212,21 @@ const telegramBotToken = requiredString('is required').pipe(botToken());
 
 const isSet = (value: string | undefined): value is string =>
   value !== undefined && value.trim() !== '';
+
+export function resolveLlmProviderPreset(source: EnvSource): EnvSource {
+  const provider = source.LLM_PROVIDER;
+  const preset = provider === undefined ? undefined : llmProviderPresets.get(provider);
+  if (preset === undefined) return source;
+
+  const resolved: Record<string, string | undefined> = {
+    ...source,
+    LLM_PROVIDER: preset.LLM_PROVIDER ?? provider,
+  };
+  for (const [key, value] of Object.entries(preset)) {
+    if (!isSet(resolved[key])) resolved[key] = value;
+  }
+  return resolved;
+}
 
 const deriveSecret = (token: string, purpose: string): string =>
   createHmac('sha256', token).update(purpose).digest('hex');
@@ -307,7 +382,7 @@ const formatIssues = (error: z.ZodError): string => {
 
 /** Everything a production deploy needs (the release step checks it before migrating). */
 export function parseEnv(source: EnvSource): Env {
-  const result = envSchema.safeParse(resolveDerivedEnv(source));
+  const result = envSchema.safeParse(resolveLlmProviderPreset(resolveDerivedEnv(source)));
   if (!result.success) {
     throw new EnvError(formatIssues(result.error));
   }
@@ -349,7 +424,7 @@ export type LlmEnv = z.infer<typeof llmEnvSchema>;
 
 /** Validates only the LLM variables, so CLIs need no Telegram/app settings. */
 export function getLlmEnv(source: EnvSource = process.env): LlmEnv {
-  const result = llmEnvSchema.safeParse(source);
+  const result = llmEnvSchema.safeParse(resolveLlmProviderPreset(source));
   if (!result.success) {
     throw new EnvError(formatIssues(result.error));
   }
