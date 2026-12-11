@@ -42,7 +42,7 @@ async function loadHome(): Promise<ApiResult<HomeData>> {
   };
 }
 
-export function Home() {
+export function Home({ selfHostLink }: { selfHostLink: string | null }) {
   const { resource, loaded, refresh, reload, setData } = useApi(loadHome);
 
   // Back from the newspaper may restore the hub from bfcache, frozen on "opening the issue" and
@@ -66,5 +66,5 @@ export function Home() {
       />
     );
   }
-  return <Hub key={loaded} data={resource.data} />;
+  return <Hub key={loaded} data={resource.data} selfHostLink={selfHostLink} />;
 }

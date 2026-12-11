@@ -34,7 +34,7 @@ import { NewspaperEmoji } from '../components/NewspaperEmoji';
 import { initials, issueUrl, withFromApp } from '../env';
 import { useAppearance, useBackButton, useMainButton } from '../hooks';
 import { nextIssueLine } from '../schedule';
-import { navigateFull } from '../sdk';
+import { navigateFull, openPostLink } from '../sdk';
 import { t } from '../texts';
 import { useIssueBuild } from '../useIssueBuild';
 import type { HomeData } from './Home';
@@ -43,11 +43,12 @@ const CHANNELS_INLINE = 5;
 
 interface HubProps {
   data: HomeData;
+  selfHostLink: string | null;
 }
 
 const chevron = <ChevronRight className="pd-chevron" size={20} />;
 
-export function Hub({ data }: HubProps) {
+export function Hub({ data, selfHostLink }: HubProps) {
   const { me, channels, interests } = data;
   const router = useRouter();
   const appearance = useAppearance();
@@ -195,6 +196,23 @@ export function Hub({ data }: HubProps) {
           {t.hub.archive}
         </Cell>
       </Section>
+
+      {selfHostLink && (
+        <p className="pd-footnote">
+          <a
+            href={selfHostLink}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(event) => {
+              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+              event.preventDefault();
+              openPostLink(selfHostLink);
+            }}
+          >
+            {t.hub.selfHost}
+          </a>
+        </p>
+      )}
     </main>
   );
 }

@@ -224,6 +224,7 @@ LLM_OPENAI_JSON_MODE=object
 | `MAX_CHANNEL_LOOKUPS_PER_DAY` | `300`                   | проверок новых каналов в день на пользователя                                   |
 | `TELEGRAM_BOT_USERNAME`       | пусто                   | плашка «Соберите свою газету → @bot» в конце выпуска                            |
 | `PODPISKA_CREDIT`             | включено                | `off` скрывает строку «Сделано на Подписке»                                     |
+| `PODPISKA_SELF_HOST_LINK`     | пусто                   | HTTPS-ссылка на инструкцию «Запустить свою Подписку» внизу главной Mini App     |
 | `TELEGRAM_DEV_BOT_TOKEN`      | пусто                   | второй (dev) бот, открывающий тот же сайт                                       |
 | `SKIP_DB_MIGRATE`             | пусто                   | `1` – пропустить шаг release при деплое: ни миграций, ни настройки бота         |
 | `CHROME_EXECUTABLE_PATH`      | пусто                   | только локально: Chrome для рендера PDF                                         |

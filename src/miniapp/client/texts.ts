@@ -116,6 +116,7 @@ export const t = {
     start: 'НАЧАТЬ',
   },
   hub: {
+    selfHost: 'Запустить свою Подписку ↗',
     title: 'Подписка',
     latestHeader: 'ПОСЛЕДНИЙ ВЫПУСК',
     newIssueHeader: 'НОВЫЙ ВЫПУСК',
