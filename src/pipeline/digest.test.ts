@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { FakeDigestStore, mockStage } from './__fixtures__/fakes';
 import { summarizeChannelDay } from './digest';
+import { DeadlineError } from './errors';
 import type { DayPost } from './store';
 
 const channel = { id: 1, username: 'citynews', title: 'Городские новости' };
@@ -61,6 +62,19 @@ describe('summarizeChannelDay', () => {
     const saved = store.digests.get(`1:${today}`);
     expect(saved?.model).toBe('fast-model');
     expect(saved?.inputHash).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('does not start an LLM request after the digest cutoff', async () => {
+    const { deps, model } = setup([post(10, 'Пост')]);
+    await expect(
+      summarizeChannelDay(
+        { ...deps, retry: { deadline: now, now: () => now } },
+        channel,
+        today,
+        now,
+      ),
+    ).rejects.toBeInstanceOf(DeadlineError);
+    expect(model.doGenerateCalls).toHaveLength(0);
   });
 
   it('reuses the cached digest when nothing changed', async () => {

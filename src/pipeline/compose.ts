@@ -6,7 +6,7 @@ import { addUsage, emptyUsage, fromModelUsage, type TokenUsage } from '@/llm/usa
 
 import { formatDateline, type Period } from './day';
 import { storedDigestSchema, type StoredDigest } from './digest-schema';
-import { LeadUnsourcedError, NoNewsError } from './errors';
+import { LeadUnsourcedError, NoNewsError, withinGenerationBudget } from './errors';
 import {
   buildComposePrompt,
   EDITORIAL_SYSTEM_PROMPT,
@@ -146,18 +146,20 @@ export async function composeIssue(deps: ComposeDeps, input: ComposeInput): Prom
       });
       const result = await withRateLimitRetry(
         () =>
-          generateText({
-            model: deps.smart.model,
-            providerOptions: deps.smart.providerOptions,
-            ...(deps.smart.maxOutputTokens === undefined
-              ? {}
-              : { maxOutputTokens: deps.smart.maxOutputTokens }),
-            system: EDITORIAL_SYSTEM_PROMPT,
-            prompt,
-            output: Output.object({ schema: issueDraftSchema }),
-            maxRetries: 2,
-            timeout: COMPOSE_TIMEOUT_MS,
-          }),
+          withinGenerationBudget(COMPOSE_TIMEOUT_MS, deps.retry, (abortSignal) =>
+            generateText({
+              model: deps.smart.model,
+              providerOptions: deps.smart.providerOptions,
+              ...(deps.smart.maxOutputTokens === undefined
+                ? {}
+                : { maxOutputTokens: deps.smart.maxOutputTokens }),
+              system: EDITORIAL_SYSTEM_PROMPT,
+              prompt,
+              output: Output.object({ schema: issueDraftSchema }),
+              maxRetries: 2,
+              abortSignal,
+            }),
+          ),
         deps.retry,
       );
       usage = addUsage(usage, fromModelUsage(result.usage));

@@ -1,7 +1,7 @@
 'use client';
 
 import { ButtonCell, Cell, Section, Spinner, Textarea } from '@telegram-apps/telegram-ui';
-import { RotateCw } from 'lucide-react';
+import { ChevronLeft, RotateCw } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
@@ -34,8 +34,7 @@ import {
   type BulkItem,
 } from '../bulkAdd';
 import { CandidateList } from '../components/CandidateList';
-import { openedFromApp } from '../env';
-import { useBackButton, useGoBack, useMainButton } from '../hooks';
+import { useBackButton, useMainButton } from '../hooks';
 import { haptic } from '../sdk';
 import { errorText, t } from '../texts';
 import { useApi } from '../useApi';
@@ -49,7 +48,6 @@ interface ExtractMeta {
 }
 
 export function ChannelsBulk() {
-  const goBack = useGoBack();
   const router = useRouter();
   const { resource, reload } = useApi(() => apiFetch('/api/app/channels', channelsResponseSchema));
   const [step, setStep] = useState<Step>('paste');
@@ -118,10 +116,7 @@ export function ChannelsBulk() {
     void check(initialItems(extracted));
   };
 
-  const leaveToChannels = () => {
-    if (openedFromApp(window.location.search)) router.back();
-    else router.replace('/channels');
-  };
+  const leaveToChannels = () => router.replace('/channels');
 
   const commit = async () => {
     const usernames = selectedInOrder(items, selected);
@@ -167,10 +162,11 @@ export function ChannelsBulk() {
   const selectedCount = selectedInOrder(items, selected).length;
   const addState = addButtonState(selectedCount, remaining, limit);
 
-  useBackButton(() => {
+  const goBack = () => {
     controllerRef.current?.abort();
-    goBack();
-  });
+    leaveToChannels();
+  };
+  useBackButton(goBack);
   useMainButton(
     mainButtonView(step, resource.status === 'ok' && text.trim() !== '', addState, selectedCount),
     () => {
@@ -179,12 +175,30 @@ export function ChannelsBulk() {
     },
   );
 
-  if (resource.status === 'loading') return <Loading />;
-  if (resource.status === 'error') return <LoadError error={resource.error} onRetry={reload} />;
+  const back = (
+    <Section>
+      <ButtonCell before={<ChevronLeft size={20} />} onClick={goBack}>
+        {t.bulk.backToChannels}
+      </ButtonCell>
+    </Section>
+  );
+  if (resource.status !== 'ok') {
+    return (
+      <main className="pd-page">
+        {back}
+        {resource.status === 'loading' ? (
+          <Loading />
+        ) : (
+          <LoadError error={resource.error} onRetry={reload} />
+        )}
+      </main>
+    );
+  }
 
   if (step === 'paste') {
     return (
       <main className="pd-page">
+        {back}
         <Section
           className="pd-form-section"
           header={t.bulk.pasteHeader}
@@ -232,6 +246,7 @@ export function ChannelsBulk() {
 
   return (
     <main className="pd-page">
+      {back}
       <Section header={t.bulk.checkingHeader}>
         <Cell
           Component="div"

@@ -1,7 +1,15 @@
 'use client';
 
-import { Avatar, Cell, IconButton, Input, Placeholder, Section } from '@telegram-apps/telegram-ui';
-import { ChevronRight, ListPlus, Trash2 } from 'lucide-react';
+import {
+  Avatar,
+  ButtonCell,
+  Cell,
+  IconButton,
+  Input,
+  Placeholder,
+  Section,
+} from '@telegram-apps/telegram-ui';
+import { ChevronLeft, ChevronRight, ListPlus, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 
@@ -17,7 +25,7 @@ import { apiFetch } from '../api';
 import { clearBulkFlash, peekBulkFlash } from '../bulkAdd';
 import { ColorIcon } from '../components/ColorIcon';
 import { initials, withFromApp } from '../env';
-import { useBackButton, useGoBack, useMainButton } from '../hooks';
+import { useBackButton, useMainButton } from '../hooks';
 import { confirmDestructive, haptic } from '../sdk';
 import { errorText, t } from '../texts';
 import { useApi } from '../useApi';
@@ -28,8 +36,8 @@ const label = (channel: ChannelView) => channel.title?.trim() || `@${channel.use
 type Message = { kind: 'error' | 'success'; text: string } | null;
 
 export function Channels() {
-  const goBack = useGoBack();
   const router = useRouter();
+  const goBack = () => router.replace('/');
   const { resource, reload, setData } = useApi(() =>
     apiFetch('/api/app/channels', channelsResponseSchema),
   );
@@ -119,6 +127,11 @@ export function Channels() {
 
   return (
     <main className="pd-page">
+      <Section>
+        <ButtonCell before={<ChevronLeft size={20} />} onClick={goBack}>
+          {t.channels.backHome}
+        </ButtonCell>
+      </Section>
       <form onSubmit={onSubmit}>
         <Section
           className="pd-form-section"

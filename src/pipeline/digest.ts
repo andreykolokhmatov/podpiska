@@ -13,6 +13,7 @@ import {
   type DigestItem,
   type StoredDigest,
 } from './digest-schema';
+import { withinGenerationBudget } from './errors';
 import { buildDigestPrompt, DIGEST_PROMPT_VERSION, DIGEST_SYSTEM_PROMPT } from './prompts';
 import type { DayPost, DigestStore } from './store';
 
@@ -85,16 +86,18 @@ async function digestBatch(
   batch: readonly DayPost[],
 ): Promise<{ items: DigestItem[]; usage: TokenUsage }> {
   const call = () =>
-    generateText({
-      model: fast.model,
-      providerOptions: fast.providerOptions,
-      ...(fast.maxOutputTokens === undefined ? {} : { maxOutputTokens: fast.maxOutputTokens }),
-      system: DIGEST_SYSTEM_PROMPT,
-      prompt: buildDigestPrompt(channel, day, batch),
-      output: Output.object({ schema: digestLlmSchema }),
-      maxRetries: 2,
-      timeout: DIGEST_TIMEOUT_MS,
-    });
+    withinGenerationBudget(DIGEST_TIMEOUT_MS, retry, (abortSignal) =>
+      generateText({
+        model: fast.model,
+        providerOptions: fast.providerOptions,
+        ...(fast.maxOutputTokens === undefined ? {} : { maxOutputTokens: fast.maxOutputTokens }),
+        system: DIGEST_SYSTEM_PROMPT,
+        prompt: buildDigestPrompt(channel, day, batch),
+        output: Output.object({ schema: digestLlmSchema }),
+        maxRetries: 2,
+        abortSignal,
+      }),
+    );
   const result = await withRateLimitRetry(call, retry);
 
   // The model may only cite posts of this batch; anything else is dropped.

@@ -134,6 +134,7 @@ describe('createLlm', () => {
     expect(body).toMatchObject({ model, response_format: { type: `json_${mode}` } });
     if (mode === 'object') {
       expect(body).toMatchObject({
+        thinking: { type: 'disabled' },
         messages: [
           {
             role: 'system',

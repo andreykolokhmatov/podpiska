@@ -4,7 +4,7 @@ import { channels, now, seedStores, validDraft } from './__fixtures__/compose-fi
 import { FakeDigestStore, mockStage } from './__fixtures__/fakes';
 import { composeIssue } from './compose';
 import { issueWindow } from './day';
-import { NoNewsError } from './errors';
+import { DeadlineError, NoNewsError } from './errors';
 
 const input = {
   userId: 1,
@@ -36,6 +36,20 @@ describe('composeIssue', () => {
     ]);
     expect(issue.lead.sources[1]?.channel).toBe('@econ');
     expect(issue.colophon).toContain('14–15 ноября 2026 года');
+  });
+
+  it('does not retry malformed output once the issue deadline has passed', async () => {
+    const { digests, issues } = seedStores();
+    let clock = now;
+    const deadline = new Date(now.getTime() + 30_000);
+    const { stage, model } = mockStage('smart', () => {
+      clock = deadline;
+      return ' ';
+    });
+    await expect(
+      composeIssue({ digests, issues, smart: stage, retry: { deadline, now: () => clock } }, input),
+    ).rejects.toBeInstanceOf(DeadlineError);
+    expect(model.doGenerateCalls).toHaveLength(1);
   });
 
   it('sends the interests and item refs to the model', async () => {

@@ -67,20 +67,22 @@ function providerModel(config: LlmConfig, options: CreateLlmOptions) {
     fetch: (input, init) => (options.fetch ?? fetch)(input, { ...init, redirect: 'error' }),
   };
   if (config.provider === 'openai-compatible') {
-    const openAI = new URL(config.baseURL).hostname === 'api.openai.com';
+    const host = new URL(config.baseURL).hostname;
     const compatible = createOpenAICompatible({
       ...credentials,
       name: 'openai-compatible',
       baseURL: config.baseURL,
       supportsStructuredOutputs: config.jsonMode === 'schema',
-      ...(openAI
-        ? {
-            transformRequestBody: ({ max_tokens, ...body }) => ({
-              ...body,
-              max_completion_tokens: max_tokens,
-            }),
-          }
-        : {}),
+      transformRequestBody: (body) => {
+        if (host === 'api.deepseek.com') {
+          return { ...body, thinking: { type: 'disabled' } };
+        }
+        if (host === 'api.openai.com') {
+          const { max_tokens, ...rest } = body;
+          return { ...rest, max_completion_tokens: max_tokens };
+        }
+        return body;
+      },
     });
     return compatible.chatModel;
   }

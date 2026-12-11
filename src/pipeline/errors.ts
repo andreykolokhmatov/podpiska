@@ -37,6 +37,26 @@ export class DeadlineError extends PipelineError {
   }
 }
 
+export async function withinGenerationBudget<T>(
+  timeoutMs: number,
+  budget: { deadline?: Date | undefined; now?: () => Date } | undefined,
+  generate: (signal: AbortSignal) => Promise<T>,
+): Promise<T> {
+  const remainingMs =
+    budget?.deadline === undefined
+      ? timeoutMs
+      : budget.deadline.getTime() - (budget.now?.() ?? new Date()).getTime();
+  if (remainingMs <= 0) throw new DeadlineError();
+
+  const signal = AbortSignal.timeout(Math.min(timeoutMs, remainingMs));
+  try {
+    return await generate(signal);
+  } catch (error) {
+    if (signal.aborted) throw new DeadlineError();
+    throw error;
+  }
+}
+
 export class StatusTransitionError extends PipelineError {
   override readonly name = 'StatusTransitionError';
   constructor(id: string, from: string, to: string) {
